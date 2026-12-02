@@ -673,3 +673,31 @@
         }
     }
 }
+
+/* Run output dialog */
+.run-dialog {
+    max-width: calc(100vw - 32px);
+    min-width: min(420px, calc(100vw - 32px));
+}
+
+.run-log {
+    margin: 0;
+    padding: 10px;
+    max-height: 45vh;
+    overflow: auto;
+    font-size: 0.8em;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    word-break: break-all;
+    border-radius: 10px;
+    background: var(--md-sys-color-surface-container-highest);
+    color: var(--md-sys-color-on-surface);
+}
+
+.run-status {
+    margin-top: 8px;
+    font-weight: 600;
+}
+
+.run-status.ok { color: #2e9e57; }
+.run-status.err { color: var(--md-sys-color-error); }

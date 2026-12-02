@@ -1,9 +1,42 @@
 <div class="body-content constant-height">
+    <!-- Update banner, shown when a newer version is published -->
+    <div class="box update-banner" id="update-banner" hidden>
+        <div class="update-banner-text">
+            <strong id="update-title"></strong>
+            <small id="update-sub"></small>
+        </div>
+        <div class="update-banner-actions">
+            <md-text-button id="update-notes" data-i18n="update_notes"></md-text-button>
+            <md-filled-button id="update-install" data-i18n="update_install"></md-filled-button>
+        </div>
+    </div>
+
     <!-- Status box -->
-    <div class="box translucent" id="status-box">
+    <div class="box translucent" id="status-box" data-state="ready">
         <md-ripple></md-ripple>
-        <h2 id="status-header" data-i18n="status_title"></h2>
+        <div class="status-head">
+            <span class="status-dot" id="status-dot"></span>
+            <h2 id="status-header">...</h2>
+        </div>
         <p id="status-text">Initializing</p>
+        <div class="stats" id="stats">
+            <div class="stat">
+                <span class="stat-value" id="stat-blocked">-</span>
+                <span class="stat-label" data-i18n="status_blocked"></span>
+            </div>
+            <div class="stat">
+                <span class="stat-value" id="stat-custom">-</span>
+                <span class="stat-label" data-i18n="status_custom"></span>
+            </div>
+            <div class="stat">
+                <span class="stat-value" id="stat-updated">-</span>
+                <span class="stat-label" data-i18n="status_last_update"></span>
+            </div>
+        </div>
+        <div class="quick-actions">
+            <md-filled-button id="quick-update" data-i18n="action_update_now"></md-filled-button>
+            <md-filled-button id="quick-toggle" class="tonal" data-i18n="action_pause"></md-filled-button>
+        </div>
     </div>
 
     <!-- Query box -->

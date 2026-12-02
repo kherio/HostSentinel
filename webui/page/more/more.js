@@ -1,5 +1,6 @@
 import { exec, spawn } from 'kernelsu-alt';
 import { showPrompt, reboot, basePath, moduleDirectory, linkRedirect, filePaths, fetchText, updateUIVisibility } from '../../utils/util.js';
+import { checkForUpdate, runInDialog, startUpdate } from '../../utils/updater.js';
 import { getString } from '../../utils/language.js';
 import { FileSelector } from '../../utils/file_selector.js';
 import { addCopyToClipboardListeners, setupDocsMenu } from '../../utils/docs.js';
@@ -194,25 +195,34 @@ async function toggleCron() {
  * @returns {void}
  * @see controlPanelEventlistener - Calling this function
  */
-function canaryUpdate() {
+async function canaryUpdate() {
     if (isDownloading) return;
     isDownloading = true;
-    const result = spawn('sh', [`${moduleDirectory}/bindhosts.sh`, '--install-canary'], { env: { KSU_WEBUI: "true", WEBUI_QUIET: "true" }});
-    result.stdout.on('data', (data) => {
-        if (data.includes('[+]')) {
-            showPrompt(data, true, 15000);
-        } else if (data.includes('[x]') || data.includes('[!]')) {
-            showPrompt(data, false, 3000);
-        }
-    });
-    result.on('exit', (code) => {
-        isDownloading = false;
-        if (code === 0) {
-            showPrompt(getString('more_support_update_success'), true, 4000, getString('global_reboot'), reboot);
-        } else {
-            showPrompt(getString('more_support_update_fail'), false);
-        }
-    });
+    const { code, output } = await runInDialog(getString('update_installing'), ['--install-canary'], { KSU_WEBUI: 'true' });
+    isDownloading = false;
+    if (code === 0 && output.includes('canary installed')) {
+        showPrompt(getString('more_support_update_success'), true, 8000, getString('global_reboot'), reboot);
+    } else {
+        showPrompt(getString('more_support_update_fail'), false);
+    }
+}
+
+/**
+ * Check for a new version now and offer to install it
+ * @returns {Promise<void>}
+ */
+async function manualUpdateCheck() {
+    showPrompt(getString('more_support_checking_update'), true, 10000);
+    const { ok, disabled, status } = await checkForUpdate(true);
+    if (disabled) {
+        showPrompt(getString('update_check_disabled'), false, 4000);
+    } else if (!ok || !status) {
+        showPrompt(getString('update_check_failed'), false, 4000);
+    } else if (status.available) {
+        showPrompt(getString('update_available', status.version), true, 10000, getString('update_install'), startUpdate);
+    } else {
+        showPrompt(getString('update_up_to_date'));
+    }
 }
 
 /**
@@ -230,13 +240,6 @@ function localesUpdate() {
         .then(response => {
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
             return response.text();
-        })
-        .catch(async () => {
-            return fetch(`https://gh.sevencdn.com/${link}`)
-                .then(response => {
-                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-                    return response.text()
-                });
         })
         .then(async (version) => {
             const remote_version = version.trim();
@@ -567,7 +570,8 @@ function controlPanelEventlistener(event) {
         "update-toggle-container": toggleModuleUpdate,
         "action-redirect-container": toggleActionRedirectWebui,
         "cron-toggle-container": toggleCron,
-        "github-issues": () => linkRedirect('https://github.com/bindhosts/bindhosts/issues/new'),
+        "github-issues": () => linkRedirect('https://github.com/kherio/HostSentinel/issues/new'),
+        "check-update": manualUpdateCheck,
         "canary-update": canaryUpdate,
         "locales-update": localesUpdate,
         "export": exportConfig,
