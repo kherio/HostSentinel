@@ -48,7 +48,7 @@ const GROUPS = {
 function refreshVisibility() {
     const q = searchQuery.trim().toLowerCase();
     let visibleBoxes = 0;
-    document.querySelectorAll('.body-content .box').forEach(box => {
+    document.querySelectorAll('#page-hosts .box').forEach(box => {
         const list = box.querySelector('[id$="-list"]');
         const type = list?.id.replace(/-list$/, '');
         const group = Object.keys(GROUPS).find(g => GROUPS[g].includes(type));
