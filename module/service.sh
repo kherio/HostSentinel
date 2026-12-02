@@ -147,9 +147,11 @@ fi
 # nicely enough magisk adds /debug_ramdisk and /sbin 
 # on $PATH, heres how we abuse it
 if [ -z "$KSU" ] && [ -z "$APATCH" ]; then
+	magisktmp=""
 	[ -w /sbin ] && magisktmp=/sbin
 	[ -w /debug_ramdisk ] && magisktmp=/debug_ramdisk
-	ln -sf $MODDIR/bindhosts.sh "$magisktmp/bindhosts"
+	# without a writable dir this would try to create /bindhosts
+	[ -n "$magisktmp" ] && ln -sf $MODDIR/bindhosts.sh "$magisktmp/bindhosts"
 fi
 
 ##################
