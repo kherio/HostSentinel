@@ -337,6 +337,8 @@ clean_hosts() {
 
 adblock() {
 	illusion
+	# leftovers from an interrupted run would be appended to
+	rm -f "$rwdir/temphosts" "$rwdir/temphosts.clean" "$rwdir/tempwhitelist" "$rwdir/remote_whitelist" "$rwdir/newhosts"
 	# source processing start!
 	echo "[+] processing sources"
 	sources=$(sed 's/#.*//' $PERSISTENT_DIR/sources.txt | grep -v "^disabled" | grep http)
@@ -349,6 +351,7 @@ adblock() {
 	# download routine start!
 	successful_downloads=0
 	total_downloads=0
+	set -f # urls may contain * or ?
 	for url in $sources ; do
 		total_downloads=$((total_downloads + 1))
 		echo "[>] fetching $url"
@@ -359,6 +362,7 @@ adblock() {
 			echo "[x] failed downloading $url"
 		fi
 	done
+	set +f
 
 	# if all downloads failed we are probably offline, abort the update.
 	if [ "$successful_downloads" -eq 0 ] && [ "$total_downloads" -gt 0 ]; then
@@ -381,9 +385,11 @@ adblock() {
 		tail -n +3 $target_hostsfile | grep '^0\.0\.0\.0 ' > "$rwdir/temphosts"
 		}
 	# localhost
-	printf "127.0.0.1 localhost\n::1 localhost\n" > $target_hostsfile
+	# the new hosts file is built aside and written to the target in one go
+	# so a failure midway never leaves a half written hosts file
+	printf "127.0.0.1 localhost\n::1 localhost\n" > "$rwdir/newhosts"
 	# always restore user's custom rules
-	sed 's/#.*//; /^$/d; s/\r$//; s/^disabled|//g' $PERSISTENT_DIR/custom*.txt >> $target_hostsfile
+	sed 's/#.*//; /^$/d; s/\r$//; s/^disabled|//g' $PERSISTENT_DIR/custom*.txt >> "$rwdir/newhosts"
 	# blacklist.txt
 	sed 's/#.*//; s/\r$//; s/^[[:space:]]*//; s/[[:space:]]*$//; /^$/d; s/^/0.0.0.0 /' $PERSISTENT_DIR/blacklist.txt | clean_hosts >> "$rwdir/temphosts"
 	# whitelist.txt
@@ -392,6 +398,7 @@ adblock() {
 	# or it will grep out nothingness from everything
 	# which actually greps out everything.
 	echo "256.256.256.256 bindhosts" > "$rwdir/tempwhitelist"
+	set -f # whitelist entries may contain * or ?
 	for url in $(sed 's/#.*//' $PERSISTENT_DIR/sources_whitelist.txt | grep http) ; do
 		echo "[>] fetching $url"
 		download "$url" >> "$rwdir/remote_whitelist" || echo "[x] failed downloading $url"
@@ -402,11 +409,14 @@ adblock() {
 		for i in $(sort -u "$rwdir/remote_whitelist" ); do echo "$i" ; done >> "$rwdir/tempwhitelist"
 	fi
 	for i in $(sed 's/#.*//' $PERSISTENT_DIR/whitelist.txt); do echo "$i" ; done >> "$rwdir/tempwhitelist"
+	set +f
 	# temphosts is already sanitized, sort uniq then grep out whitelist.txt from it
 	# no need to -x on grep, allow wildmatches! bindhosts/issue #112
-	sort -u "$rwdir/temphosts" | grep -Fvf "$rwdir/tempwhitelist" >> $target_hostsfile
+	sort -u "$rwdir/temphosts" | grep -Fvf "$rwdir/tempwhitelist" >> "$rwdir/newhosts"
 	# mark it, will be read by service.sh to deduce
-	echo "# bindhosts v$versionCode" >> $target_hostsfile
+	echo "# bindhosts v$versionCode" >> "$rwdir/newhosts"
+	# cat and not mv, the target may be a bind mount source
+	cat "$rwdir/newhosts" > $target_hostsfile
 }
 
 reset() {
@@ -435,7 +445,7 @@ run() {
 	# ready for reset again
 	(cat $PERSISTENT_DIR/*.txt; date +%F) | busybox crc32 > $PERSISTENT_DIR/bindhosts_state
 	# cleanup
-	rm -f "$rwdir/remote_whitelist" "$rwdir/temphosts" "$rwdir/tempwhitelist" "$PERSISTENT_DIR/bindhosts_backup" > /dev/null 2>&1
+	rm -f "$rwdir/remote_whitelist" "$rwdir/temphosts" "$rwdir/tempwhitelist" "$rwdir/newhosts" "$PERSISTENT_DIR/bindhosts_backup" > /dev/null 2>&1
 }
 
 # adaway is installed and hosts are modified by adaway, dont overthrow
