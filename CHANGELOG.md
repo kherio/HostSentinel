@@ -4,6 +4,21 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 2.2.0 (HostSentinel)
+- scripts/update: new update detector and updater (--check-update, --update), sha256 verified, only from this repo's releases
+- scripts/update: canary builds now come from the repo's `canary` pre-release instead of nightly.link
+- scripts/bindhosts: sanitize downloaded hosts (curl -f, only valid `ip host` lines kept)
+- scripts/bindhosts: write the hosts file in one go, clear stale temp files, no globbing on user lists
+- scripts/bindhosts: --force-update (and cron) no longer run next to another instance
+- scripts/bindhosts: exact matching for --whitelist and --query
+- scripts/bindhosts: fix tcpdump probe, restore hosts on ctrl+c
+- scripts/post-fs-data: fix MODPATH, tolerate missing denylist_enforce
+- scripts/service: unified crond start, no self-disable on a transient unwritable hosts, link guard on Magisk
+- scripts/uninstall: define APP_PACKAGE, stop our crond
+- scripts/app: verify the companion app's sha256, curl only
+- webui: sanitize rendered docs, drop the third party mirror, harden link opening
+- webui: new home with status, counters, quick actions and update banner
+
 ### 2.1.5
 - webui: use codemirror editor
 - scripts: support KSU late load
