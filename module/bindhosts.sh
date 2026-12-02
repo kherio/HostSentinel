@@ -584,17 +584,19 @@ hosts_query () {
 		return
 	fi
 	printf "Hosts \tDomain\n"
-	grep "$1" "$target_hostsfile" || echo "[!] no match found"
+	grep -F -- "$1" "$target_hostsfile" || echo "[!] no match found"
 }
 
 instant_whitelist() {
 	# Backend for WebUI: whitelist domain instantly without re-run action
 	shift
 	[ -n "$1" ] || return
-	cp $target_hostsfile $rwdir/temphosts
-	sed "/0.0.0.0 $1/d" $rwdir/temphosts > $target_hostsfile
-	grep -qx "$1" "$PERSISTENT_DIR/whitelist.txt" || echo "$1" >> "$PERSISTENT_DIR/whitelist.txt"
-	rm $rwdir/temphosts
+	# exact line match only, so whitelisting ads.com does not drop ads.com.br
+	# and the domain is never interpreted as a sed/grep pattern
+	grep -vxF -e "0.0.0.0 $1" "$target_hostsfile" > "$rwdir/temphosts"
+	cat "$rwdir/temphosts" > "$target_hostsfile"
+	grep -qxF -e "$1" "$PERSISTENT_DIR/whitelist.txt" || echo "$1" >> "$PERSISTENT_DIR/whitelist.txt"
+	rm -f "$rwdir/temphosts"
 }
 
 setup_link() {
