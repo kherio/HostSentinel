@@ -173,6 +173,25 @@
             </div>
         </md-dialog>
 
+        <!-- Add Hosts Dialog -->
+        <md-dialog id="add-hosts-dialog" class="input-dialog">
+            <div slot="headline" data-i18n="hosts_add">Add</div>
+            <div slot="content">
+                <div id="add-hosts-types">
+                    <label class="add-type"><md-radio name="add-type" value="sources" checked></md-radio><span data-i18n="source_title"></span></label>
+                    <label class="add-type"><md-radio name="add-type" value="blacklist"></md-radio><span data-i18n="blacklist_title"></span></label>
+                    <label class="add-type"><md-radio name="add-type" value="whitelist"></md-radio><span data-i18n="whitelist_title"></span></label>
+                    <label class="add-type"><md-radio name="add-type" value="sources_whitelist"></md-radio><span data-i18n="sources_whitelist_title"></span></label>
+                    <label class="add-type"><md-radio name="add-type" value="custom"></md-radio><span data-i18n="custom_title"></span></label>
+                </div>
+                <md-outlined-text-field id="add-hosts-input" type="textarea" rows="3" label=""></md-outlined-text-field>
+            </div>
+            <div slot="actions">
+                <md-text-button class="close-btn" data-i18n="global_cancel">Cancel</md-text-button>
+                <md-text-button id="add-hosts-confirm" data-i18n="hosts_add">Add</md-text-button>
+            </div>
+        </md-dialog>
+
         <!-- Edit Hosts Dialog -->
         <md-dialog id="edit-hosts-dialog" class="input-dialog">
             <div slot="headline" data-i18n="edit_hosts_title">Edit Host</div>

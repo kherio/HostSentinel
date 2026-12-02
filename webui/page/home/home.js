@@ -105,6 +105,41 @@ async function updateLastModified() {
 }
 
 /**
+ * Auto-update row: cron switch and next scheduled run
+ * @returns {Promise<void>}
+ */
+async function refreshAutoUpdate() {
+    const sw = document.getElementById('auto-switch');
+    const info = document.getElementById('auto-next');
+    const row = document.getElementById('auto-row');
+    if (['disabled', 'adaway'].includes(currentState)) { row.style.display = 'none'; return; }
+    row.style.display = '';
+    const r = await exec(`grep bindhosts.sh ${basePath}/crontabs/root`);
+    const line = r.errno === 0 ? r.stdout.split('\n')[0].trim() : '';
+    sw.selected = !!line;
+    if (!line) { info.textContent = getString('auto_update_off'); return; }
+    const [min, hour, dom, mon, dow] = line.split(/\s+/);
+    if (/^\d+$/.test(min) && /^\d+$/.test(hour) && dom === '*' && mon === '*' && dow === '*') {
+        const next = new Date();
+        next.setHours(Number(hour), Number(min), 0, 0);
+        if (next <= new Date()) next.setDate(next.getDate() + 1);
+        const when = new Intl.DateTimeFormat(lang, { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(next);
+        info.textContent = getString('auto_update_next', when);
+    } else {
+        info.textContent = getString('auto_update_schedule', line.split(/\s+/).slice(0, 5).join(' '));
+    }
+}
+
+function setupAutoUpdate() {
+    const sw = document.getElementById('auto-switch');
+    sw.addEventListener('change', async () => {
+        const r = await exec(`sh ${moduleDirectory}/bindhosts.sh --${sw.selected ? 'enable' : 'disable'}-cron`);
+        if (r.errno !== 0) showPrompt(getString('run_failed'), false);
+        refreshAutoUpdate();
+    });
+}
+
+/**
  * Update now and pause/resume buttons
  * @returns {void}
  */
@@ -347,6 +382,7 @@ function loadMoreHosts(callback) {
             <div class="host-list-row">
                 <div class="host-ip">${escapeHtml(hostIp)}</div>
                 <div class="host-domain">${escapeHtml(domains.join(' '))}</div>
+                ${dataType !== 'custom' ? `<button class="allow-chip" type="button">${escapeHtml(getString('action_allow'))}</button>` : ''}
             </div>
             ${dataType !== 'custom' ? `
             <md-filled-icon-button class="remove-btn">
@@ -359,6 +395,7 @@ function loadMoreHosts(callback) {
         if (dataType !== 'custom') {
             const removeBtn = hostItem.querySelector('.remove-btn');
             removeBtn.onclick = (e) => handleRemove(e, domains);
+            hostItem.querySelector('.allow-chip').onclick = (e) => { e.stopPropagation(); handleRemove(e, domains); };
         }
         hostItem.onclick = () => {
             const isRTL = document.documentElement.getAttribute('dir') === 'rtl';
@@ -397,6 +434,35 @@ async function handleRemove(event, domains) {
 }
 
 /**
+ * When a search finds nothing and looks like a domain, offer to block it
+ * @param {string} query - Lowercased search text
+ * @param {HTMLElement} hostList - List container
+ * @returns {void}
+ */
+function offerBlock(query, hostList) {
+    if (hostLines.length || !/^[a-z0-9._-]+\.[a-z0-9-]+$/.test(query)) return;
+    const row = document.createElement('div');
+    row.className = 'block-offer';
+    row.innerHTML = `<span>${escapeHtml(getString('query_no_match'))}</span>`;
+    const btn = document.createElement('md-filled-button');
+    btn.textContent = getString('action_block', query);
+    btn.onclick = async () => {
+        const result = await exec(`sh ${moduleDirectory}/bindhosts.sh --blacklist ${shQuote(query)}`);
+        if (result.errno === 0) {
+            showPrompt(getString('query_block_prompt', query));
+            document.getElementById('query-input').value = '';
+            document.querySelector('.clear-btn').style.display = 'none';
+            getHosts();
+            updateStatus();
+        } else {
+            showPrompt(getString('query_block_error', query), false);
+        }
+    };
+    row.appendChild(btn);
+    hostList.appendChild(row);
+}
+
+/**
  * Setup search functionality
  * @returns {void}
  */
@@ -423,6 +489,7 @@ function setupQueryInput() {
         currentIndex = 0;
         hostLines = filteredHosts;
         loadMoreHosts();
+        offerBlock(query, hostList);
     };
 
     // Search on enter
@@ -446,6 +513,7 @@ function setupQueryInput() {
 // Lifecycle: Initial mount to DOM
 export function mount() {
     setupQuickActions();
+    setupAutoUpdate();
     setupUpdateBanner();
     setupDevOtp();
     setupModeBtn();
@@ -459,6 +527,7 @@ export function onShow() {
     document.getElementById('mode-btn').classList.add('show');
     updateStatus();
     updateLastModified();
+    refreshAutoUpdate();
     refreshUpdateBanner();
     checkDevOption();
 }

@@ -151,4 +151,15 @@
     <string name="update_check_failed">Could not check for updates</string>
     <string name="update_check_disabled">Update checks are disabled (Module Update switch)</string>
     <string name="update_done_reboot">Update installed, reboot to apply</string>
+    <string name="hosts_search">Search</string>
+    <string name="hosts_add">Add</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_block">Block %s</string>
+    <string name="query_no_match">No match in the hosts file</string>
+    <string name="query_block_prompt">%s blocked</string>
+    <string name="query_block_error">Could not block %s</string>
+    <string name="auto_update_title">Auto-update</string>
+    <string name="auto_update_off">Off</string>
+    <string name="auto_update_next">Next run: %s</string>
+    <string name="auto_update_schedule">Schedule: %s</string>
 </resources>

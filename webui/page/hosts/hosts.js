@@ -1,5 +1,5 @@
 import { exec, spawn } from 'kernelsu-alt';
-import { showPrompt, basePath, moduleDirectory, filePaths, fetchText, updateUIVisibility } from '../../utils/util.js';
+import { showPrompt, basePath, moduleDirectory, filePaths, fetchText, updateUIVisibility, shQuote, escapeHtml } from '../../utils/util.js';
 import { getString } from '../../utils/language.js';
 import { Compartment, EditorState } from '@codemirror/state';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
@@ -31,6 +31,23 @@ async function loadFile(fileType) {
  * @throws {Error} When DOM elements are not found
  * @returns {void}
  */
+let sourceStats = {};
+
+/** Load per-source stats written by bindhosts.sh: "<count> <url>" per line, -1 = failed */
+async function loadSourceStats() {
+    sourceStats = {};
+    const text = await fetchText('link/PERSISTENT_DIR/source_stats', `${basePath}/source_stats`).catch(() => "");
+    text.split('\n').forEach(l => {
+        const m = l.match(/^(-?\d+) (\S+)$/);
+        if (m) sourceStats[m[2]] = parseInt(m[1], 10);
+    });
+}
+
+/** Replace one exact line in a file without interpreting it in the shell */
+function replaceLine(file, oldLine, newLine) {
+    return exec(`OLD=${shQuote(oldLine)} NEW=${shQuote(newLine)} awk 'BEGIN{o=ENVIRON["OLD"];n=ENVIRON["NEW"]} $0==o{print n;next}{print}' ${file} > ${file}.tmp && cat ${file}.tmp > ${file}; rm -f ${file}.tmp`);
+}
+
 function displayHostsList(lines, fileType) {
     const listElement = document.getElementById(`${fileType}-list`);
     listElement.innerHTML = "";
@@ -65,12 +82,13 @@ function displayHostsList(lines, fileType) {
             <div class="link-box">
                 ${fileType !== "import_custom" ? `<div class="favicon-wrapper">
                     <div class="favicon-loader"></div>
-                    <img class="favicon-img favicon" src="${faviconUrl}" />
+                    <img class="favicon-img favicon" src="${escapeHtml(faviconUrl)}" />
                 </div>` : ""}
-                <div class="link-text">${name || url}</div>
+                <div class="link-text">${escapeHtml(name || url)}</div>
 
-                <!-- Checkbox (custom hosts and sources) -->
-                ${fileType === "custom" || fileType === "sources" ? `<md-checkbox></md-checkbox>` : ''}
+                <!-- Domain count (sources) and switch (custom hosts and sources) -->
+                ${fileType === "sources" && url in sourceStats ? `<span class="count-badge${sourceStats[url] < 0 ? ' failed' : ''}">${sourceStats[url] < 0 ? '!' : sourceStats[url].toLocaleString()}</span>` : ''}
+                ${fileType === "custom" || fileType === "sources" ? `<md-switch></md-switch>` : ''}
             </div>
 
             <!-- Edit and delete buttons -->
@@ -86,7 +104,7 @@ function displayHostsList(lines, fileType) {
         // Click to show remove button
         listElement.appendChild(listItem);
         listItem.addEventListener('click', (e) => {
-            if (e.target.tagName === 'MD-CHECKBOX') return;
+            if (e.target.tagName === 'MD-SWITCH') return;
             const isRTL = document.documentElement.getAttribute('dir') === 'rtl';
             listItem.scrollTo({ 
                 left: isRTL ? -listItem.scrollWidth : listItem.scrollWidth,
@@ -124,14 +142,12 @@ function displayHostsList(lines, fileType) {
             };
         }
         // Checkbox functionality for custom hosts
-        const checkbox = listItem.querySelector("md-checkbox");
-        if (checkbox) {
-            checkbox.checked = !isDisabled;
-            checkbox.addEventListener('change', () => {
-                const command = isDisabled ? `s,${line},${line.replace(/^disabled\|/, '')},` : `s,${line},disabled|${line},`;
-                exec(`sed -i '${command}' ${basePath}/${filePaths[fileType]}`).then((result) => {
-                    loadFile(fileType);
-                });
+        const toggle = listItem.querySelector("md-switch");
+        if (toggle) {
+            toggle.selected = !isDisabled;
+            toggle.addEventListener('change', () => {
+                const newLine = isDisabled ? line.replace(/^disabled\|/, '') : `disabled|${line}`;
+                replaceLine(`${basePath}/${filePaths[fileType]}`, line, newLine).then(() => loadFile(fileType));
             });
         }
         const removeEntry = () => {
@@ -150,10 +166,8 @@ function displayHostsList(lines, fileType) {
         // Remove line from file
         if (deleteLine) {
             deleteLine.onclick = async () => {
-                await exec(`
-                    filtered=$(grep -vxF '${line}' ${basePath}/${filePaths[fileType]})
-                    echo "$filtered" > ${basePath}/${filePaths[fileType]}
-                `);
+                const f = `${basePath}/${filePaths[fileType]}`;
+                await exec(`grep -vxF -e ${shQuote(line)} ${f} > ${f}.tmp; cat ${f}.tmp > ${f}; rm -f ${f}.tmp`);
                 removeEntry();
             };
         }
@@ -215,11 +229,9 @@ function displayHostsList(lines, fileType) {
  * @param {string} prompt - Prompt message to display
  * @returns {Promise<void>}
  */
-async function handleAdd(fileType, prompt) {
-    const inputElement = document.getElementById(`${fileType}-input`);
-    const inputValue = inputElement.value.trim();
-    console.log(`Input value for ${fileType}: "${inputValue}"`);
-    if (inputValue === "") return;
+async function handleAdd(fileType, prompt, inputValue) {
+    inputValue = inputValue.trim();
+    if (inputValue === "") return false;
     const inputLines = inputValue.split('\n').map(line => line.trim()).filter(line => line !== "");
     try {
         const fileContent = await fetchText('link/PERSISTENT_DIR/' + filePaths[fileType], `${basePath}/${filePaths[fileType]}`).catch(() => "");
@@ -230,12 +242,13 @@ async function handleAdd(fileType, prompt) {
                 showPrompt(getString(prompt, line), false, 2000);
                 continue;
             }
-            await exec(`echo "${line}" >> ${basePath}/${filePaths[fileType]}`);
+            await exec(`printf '%s\\n' ${shQuote(line)} >> ${basePath}/${filePaths[fileType]}`);
         }
-        inputElement.value = ""; // Clear input if add successful
         loadFile(fileType);
+        return true;
     } catch(error) {
         console.error(`Failed to process input for ${fileType}: ${error}`);
+        return false;
     }
 }
 
@@ -323,93 +336,53 @@ function setupHelpMenu() {
     }
 }
 
+const ADD_TYPES = {
+    sources: { fail: "source_prompt_fail", placeholder: "https://adaway.org/hosts.txt" },
+    sources_whitelist: { fail: "sources_whitelist_prompt_fail", placeholder: "https://example.com/whitelist_txt" },
+    whitelist: { fail: "whitelist_prompt_fail", placeholder: "s.youtube.com" },
+    blacklist: { fail: "blacklist_prompt_fail", placeholder: "online-casino.com" },
+    custom: { fail: "custom_prompt_fail", placeholder: "93.184.215.14 example.com" }
+};
+
 /**
- * Handle touch screen textarea experience: force single direction scroll, snap line
+ * Single "Add" entry point: dialog with type selector, plus search over all lists
  * @returns {void}
  */
-function setupInputEvent() {
-    const inputBoxes = document.querySelectorAll('.input-box');
+function setupToolbar() {
+    const dialog = document.getElementById('add-hosts-dialog');
+    const input = document.getElementById('add-hosts-input');
+    const radios = () => [...dialog.querySelectorAll('md-radio')];
+    const currentType = () => (radios().find(r => r.checked) || { value: 'sources' }).value;
+    const updatePlaceholder = () => { input.label = ADD_TYPES[currentType()].placeholder; };
+    radios().forEach(r => r.addEventListener('change', updatePlaceholder));
 
-    inputBoxes.forEach(inputBox => {
-        let startX, startY, isScrollingX, isScrollingY;
-        const lineHeight = parseFloat(window.getComputedStyle(inputBox).lineHeight);
-
-        inputBox.addEventListener('touchstart', (event) => {
-            const touch = event.touches[0];
-            startX = touch.clientX;
-            startY = touch.clientY;
-            isScrollingX = false;
-            isScrollingY = false;
-            document.body.style.overflow = "hidden";
-        });
-        inputBox.addEventListener('touchmove', (event) => {
-            const touch = event.touches[0];
-            const deltaX = touch.clientX - startX;
-            const deltaY = touch.clientY - startY;
-            // Only allow X or Y scroll in a single touchmove event
-            if (Math.abs(deltaX) > Math.abs(deltaY)) {
-                if (!isScrollingX) {
-                    isScrollingX = true;
-                    isScrollingY = false;
-                }
-                if (isScrollingY) event.preventDefault();
-            } else {
-                if (!isScrollingY) {
-                    isScrollingY = true;
-                    isScrollingX = false;
-                    inputBox.scrollTo({ left: 0, behavior: 'smooth' });
-                }
-                if (isScrollingX) event.preventDefault();
-            }
-        });
-        inputBox.addEventListener('touchend', () => {
-            isScrollingX = false;
-            isScrollingY = false;
-            document.body.style.overflow = "";
-            // Snap to the nearest line
-            const scrollTop = inputBox.scrollTop;
-            const nearestLine = Math.round(scrollTop / lineHeight) * lineHeight;
-            inputBox.scrollTo({ top: nearestLine, behavior: 'smooth' });
-        });
-        inputBox.addEventListener('focus', () => {
-            const wrapper = inputBox.closest('.input-box-wrapper');
-            wrapper.classList.add('focus');
-            inputBox.style.padding = '0 9px';
-            setTimeout(() => {
-                inputBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 300);
-        });
-        inputBox.addEventListener('blur', () => {
-            const wrapper = inputBox.closest('.input-box-wrapper');
-            wrapper.classList.remove('focus');
-            inputBox.style.paddingLeft = '10px';
-        });
+    document.getElementById('hosts-add-open').addEventListener('click', () => {
+        input.value = "";
+        updatePlaceholder();
+        dialog.show();
     });
-}
+    document.getElementById('add-hosts-confirm').addEventListener('click', async () => {
+        const type = currentType();
+        if (await handleAdd(type, ADD_TYPES[type].fail, input.value)) dialog.close();
+    });
 
-/**
- * Attach event listeners to the add buttons
- * @returns {void}
- */
-function attachAddButtonListeners() {
-    // id - input id, type - file type, fail - prompt message
-    const elements = [
-        { id: "custom-input", type: "custom", fail: "custom_prompt_fail" },
-        { id: "sources-input", type: "sources", fail: "source_prompt_fail" },
-        { id: "blacklist-input", type: "blacklist", fail: "blacklist_prompt_fail" },
-        { id: "whitelist-input", type: "whitelist", fail: "whitelist_prompt_fail" },
-        { id: "sources_whitelist-input", type: "sources_whitelist", fail: "sources_whitelist_prompt_fail" }
-    ];
-    elements.forEach(({ id, type, fail }) => {
-        const inputElement = document.getElementById(id);
-        const buttonElement = document.getElementById(`${type}-add`);
-        inputElement.addEventListener('keypress', (e) => {
-            if (e.key === "Enter") {
-                handleAdd(type, fail);
-                inputElement.blur();
-            }
+    // Search: filter rows in every list and hide boxes without matches
+    const search = document.getElementById('hosts-search');
+    search.placeholder = getString('hosts_search');
+    search.addEventListener('input', () => {
+        const q = search.value.trim().toLowerCase();
+        document.querySelectorAll('.body-content .box').forEach(box => {
+            const rows = box.querySelectorAll('.scrollable-list');
+            let visible = 0;
+            rows.forEach(row => {
+                const match = !q || row.textContent.toLowerCase().includes(q);
+                row.style.display = match ? '' : 'none';
+                if (match) visible++;
+            });
+            box.querySelectorAll('md-divider').forEach(d => { d.style.display = q ? 'none' : ''; });
+            box.querySelectorAll('.show-more-item').forEach(d => { d.style.display = q ? 'none' : ''; });
+            box.style.display = (q && rows.length && !visible) ? 'none' : '';
         });
-        buttonElement.addEventListener('click', () => handleAdd(type, fail));
     });
 }
 
@@ -776,11 +749,10 @@ function setupRenameDialog() {
 
         const newLink = renameDialog.querySelector('#edit-hosts-link').value;
         const newName = renameDialog.querySelector('#edit-hosts-name').value;
-        let newLine = `${isDisabled ? 'disabled\|' : ''}${newLink}`;
+        let newLine = `${isDisabled ? 'disabled|' : ''}${newLink}`;
         if (newName) newLine += ` # ${newName}`;
-        const command = `s,${currentLine},${newLine},`;
 
-        exec(`sed -i '${command}' ${basePath}/${filePaths[fileType]}`).then(() => {
+        replaceLine(`${basePath}/${filePaths[fileType]}`, currentLine, newLine).then(() => {
             loadFile(fileType);
         });
         renameDialog.close();
@@ -790,10 +762,9 @@ function setupRenameDialog() {
 
 // Lifecycle: Initial mount to DOM
 export function mount() {
-    attachAddButtonListeners();
+    setupToolbar();
     setupHelpMenu();
     setupDocsMenu();
-    setupInputEvent();
     setupRenameDialog();
     if (import.meta.env.DEV) setupDevEditor();
 
@@ -810,7 +781,7 @@ export function mount() {
 // Lifecycle: Each time page becomes visible
 export function onShow() {
     updateUIVisibility();
-    ["custom", "sources", "blacklist", "whitelist", "sources_whitelist"].forEach(loadFile);
+    loadSourceStats().finally(() => ["custom", "sources", "blacklist", "whitelist", "sources_whitelist"].forEach(loadFile));
     getCustomHostsList();
 }
 

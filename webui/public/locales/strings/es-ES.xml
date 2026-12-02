@@ -151,4 +151,15 @@
     <string name="update_check_failed">No se pudo comprobar si hay actualizaciones</string>
     <string name="update_check_disabled">La comprobación está desactivada (interruptor Actualización del módulo)</string>
     <string name="update_done_reboot">Actualización instalada, reinicia para aplicarla</string>
+    <string name="hosts_search">Buscar</string>
+    <string name="hosts_add">Añadir</string>
+    <string name="action_allow">Permitir</string>
+    <string name="action_block">Bloquear %s</string>
+    <string name="query_no_match">Sin coincidencias en el archivo hosts</string>
+    <string name="query_block_prompt">%s bloqueado</string>
+    <string name="query_block_error">No se pudo bloquear %s</string>
+    <string name="auto_update_title">Actualización automática</string>
+    <string name="auto_update_off">Desactivada</string>
+    <string name="auto_update_next">Próxima ejecución: %s</string>
+    <string name="auto_update_schedule">Programación: %s</string>
 </resources>
