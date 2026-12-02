@@ -13,33 +13,39 @@ let clickCount = 0, clickTimeout = 0;
  * @returns {Promise<void>}
  */
 function updateStatus() {
-    const status = [
-        { element: 'status-text', key: 'description', file: 'module.prop' },
-        { element: 'version-text', key: 'version', file: 'module.prop' },
-        { element: 'mode-btn', key: 'mode', file: 'mode.sh' },
-    ]
+    const read = (file) => fetchText("link/MODDIR/" + file, `${moduleDirectory}/${file}`);
+    const pick = (data, key) => data.match(new RegExp(`${key}=(.*)`))[1];
+    const set = (id, text) => { document.getElementById(id).textContent = text; };
 
-    const fetchStatus = async (item) => {
-        try {
-            const data = await fetchText("link/MODDIR/" + item.file, `${moduleDirectory}/${item.file}`);
-            let value = data.match(new RegExp(`${item.key}=(.*)`))[1].replace('status: ', '');
-            if (item.element === 'status-text') renderStatus(value);
-            if (item.element === 'mode-btn') {
-                value = getString("mode_button", value);
-            }
-            document.getElementById(item.element).textContent = value;
-        } catch (error) {
-            console.error(`Error fetching status for ${item.element}:`, error);
-            document.getElementById(item.element).textContent = 'Unknown';
-        }
-    };
-
-    status.reduce(async (promise, item) => {
-        await promise;
-        return await fetchStatus(item);
-    }, Promise.resolve()).catch(error => {
-        console.error("Error updating status:", error);
+    // module.prop is read once for description and version, mode.sh in parallel
+    read('module.prop').then(data => {
+        const desc = pick(data, 'description').replace('status: ', '');
+        renderStatus(desc);
+        set('status-text', desc);
+        set('version-text', pick(data, 'version'));
+        try { localStorage.setItem('hs_status', desc); } catch { /* storage is optional */ }
+    }).catch(error => {
+        console.error('Error fetching module.prop:', error);
+        set('status-text', 'Unknown');
+        set('version-text', 'Unknown');
     });
+    read('mode.sh').then(data => {
+        set('mode-btn', getString("mode_button", pick(data, 'mode')));
+    }).catch(error => {
+        console.error('Error fetching mode.sh:', error);
+        set('mode-btn', 'Unknown');
+    });
+}
+
+/** Paint the last known status right away, the fresh one replaces it a moment later */
+function renderCachedStatus() {
+    try {
+        const desc = localStorage.getItem('hs_status');
+        if (desc) {
+            renderStatus(desc);
+            document.getElementById('status-text').textContent = desc;
+        }
+    } catch { /* storage is optional */ }
 }
 
 /**
@@ -91,7 +97,11 @@ function renderStatus(desc) {
  */
 async function updateLastModified() {
     const target = document.getElementById('stat-updated');
-    const result = await exec(`sh ${moduleDirectory}/HostSentinel.sh --hosts-epoch`);
+    // stat on the webui link is instant, the script is only the fallback
+    let result = await exec(`stat -L -c %Y ${moduleDirectory}/webroot/link/hosts.txt`);
+    if (result.errno !== 0 || !Number(result.stdout.trim())) {
+        result = await exec(`sh ${moduleDirectory}/HostSentinel.sh --hosts-epoch`);
+    }
     const epoch = Number(result.stdout.trim());
     if (result.errno !== 0 || !epoch) {
         target.textContent = getString('status_never');
@@ -333,9 +343,7 @@ async function getHosts() {
     hostLines = hostsText
         .trim()
         .split('\n')
-        .filter(line => line.trim() && !line.startsWith('#')) // Remove empty/comment lines
-        .map(line => line.trim().split(/\s+/))
-        .filter(parts => parts.length >= 2); // Ensure valid entries
+        .filter(line => line && line[0] !== '#' && /\S\s+\S/.test(line)); // keep "ip domain" lines only, split when shown
 
     // Store the original data
     originalHostLines = [...hostLines];
@@ -371,7 +379,7 @@ async function getHosts() {
 function loadMoreHosts(callback) {
     const hostList = document.querySelector('.host-list-item');
     for (let i = 0; i < batchSize && currentIndex < hostLines.length; i++, currentIndex++) {
-        const [hostIp, ...domains] = hostLines[currentIndex];
+        const [hostIp, ...domains] = hostLines[currentIndex].trim().split(/\s+/);
         const dataType = hostIp === "0.0.0.0" ? "block" : "custom";
         const hostItem = document.createElement('div');
         hostItem.className = 'scrollable-list';
@@ -467,7 +475,8 @@ function offerBlock(query, hostList) {
  * @returns {void}
  */
 function setupQueryInput() {
-    getHosts();
+    // the long list can wait until the status card is on screen
+    setTimeout(getHosts, 250);
     const hostList = document.querySelector('.host-list-item');
     const inputBox = document.getElementById('query-input');
     const searchBtn = document.querySelector('.search-btn');
@@ -479,9 +488,7 @@ function setupQueryInput() {
         if (!query) getHosts();
 
         // Always search from the original data
-        const filteredHosts = originalHostLines.filter(([hostIp, ...domains]) => {
-            return hostIp.toLowerCase().includes(query) || domains.some(domain => domain.toLowerCase().includes(query));
-        });
+        const filteredHosts = originalHostLines.filter(line => line.toLowerCase().includes(query));
 
         // Clear current list
         hostList.scrollTo(0, 0);
@@ -512,6 +519,7 @@ function setupQueryInput() {
 
 // Lifecycle: Initial mount to DOM
 export function mount() {
+    renderCachedStatus();
     setupQuickActions();
     setupAutoUpdate();
     setupUpdateBanner();
