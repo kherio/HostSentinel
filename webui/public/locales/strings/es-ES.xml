@@ -162,4 +162,13 @@
     <string name="auto_update_off">Desactivada</string>
     <string name="auto_update_next">Próxima ejecución: %s</string>
     <string name="auto_update_schedule">Programación: %s</string>
+    <string name="hosts_menu">Más opciones</string>
+    <string name="hosts_menu_edit">Editar</string>
+    <string name="hosts_menu_enable">Activar</string>
+    <string name="hosts_menu_disable">Desactivar</string>
+    <string name="hosts_menu_copy">Copiar</string>
+    <string name="hosts_menu_delete">Eliminar</string>
+    <string name="hosts_copied">Copiado</string>
+    <string name="hosts_domains">%s dominios</string>
+    <string name="hosts_source_failed">Falló la descarga</string>
 </resources>

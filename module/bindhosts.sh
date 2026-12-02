@@ -821,7 +821,7 @@ update_locales() {
 UPDATE_REPO="kherio/HostSentinel"
 UPDATE_JSON_URL="https://raw.githubusercontent.com/$UPDATE_REPO/master/update.json"
 UPDATE_URL_PREFIX="https://github.com/$UPDATE_REPO/releases/"
-CANARY_ZIP_URL="${UPDATE_URL_PREFIX}download/canary/bindhosts-canary.zip"
+CANARY_ZIP_URL="${UPDATE_URL_PREFIX}download/canary/HostSentinel-canary.zip"
 UPDATE_STATUS="$PERSISTENT_DIR/update_status"
 UPDATE_CHECK_INTERVAL=21600 # seconds, 6h
 
@@ -832,7 +832,7 @@ secure_download() {
 		echo "[!] curl is required for secure downloads" >&2
 		return 1
 	fi
-	curl --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 120 -fLs "$1"
+	curl --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 120 --retry 2 --retry-delay 1 -fLsS "$1"
 }
 
 # json_get <key>: read a flat json value from stdin, keeps only safe characters
@@ -892,15 +892,17 @@ fetch_and_install_zip() {
 		echo "[!] root manager not detected"
 		return 1
 	fi
-	update_zip="$rwdir/bindhosts_update.zip"
+	update_zip="$rwdir/HostSentinel_update.zip"
 	rm -f "$update_zip"
 	echo "[+] downloading: $1"
 	secure_download "$1" > "$update_zip"
+	dl_rc=$?
 	if [ ! -s "$update_zip" ]; then
-		echo "[!] download failed or file is empty"
+		echo "[!] download failed (curl exit $dl_rc) or file is empty"
 		rm -f "$update_zip"
 		return 1
 	fi
+	echo "[+] downloaded $(wc -c < "$update_zip" | tr -d ' ') bytes, checking sha256"
 	expected=$(secure_download "$1.sha256" | sed -n 's/^\([0-9a-fA-F]\{64\}\).*/\1/p' | head -n1 | tr 'A-F' 'a-f')
 	if [ -z "$expected" ]; then
 		echo "[!] no checksum published for this zip, refusing to install"
@@ -916,8 +918,10 @@ fetch_and_install_zip() {
 		return 1
 	fi
 	echo "[+] checksum ok"
+	echo "[+] handing the zip to the root manager"
 	manager_install_zip "$update_zip"
 	fetch_rc=$?
+	[ "$fetch_rc" -ne 0 ] && echo "[!] the root manager failed to install the zip (exit $fetch_rc)"
 	rm -f "$update_zip"
 	return $fetch_rc
 }

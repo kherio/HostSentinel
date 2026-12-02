@@ -1,9 +1,14 @@
-## bindhosts
+## HostSentinel
 Systemless hosts for APatch, KernelSU and Magisk
 
 ---
 
 # Changelog
+### 2.3.1 (HostSentinel)
+- release: the zip is now published as HostSentinel.zip (bindhosts.zip is kept for older versions)
+- scripts/update: more diagnostics while updating (download size, curl and installer exit codes)
+- webui: hosts rows are cards with a menu (edit, enable/disable, copy, delete); Home status card is tinted by state
+- docs: README lists the improvements over upstream
 ### 2.3.0 (HostSentinel)
 - scripts/bindhosts: sources are downloaded in parallel (up to 6 at once) and cleaned in their own job
 - scripts/bindhosts: conditional downloads (If-Modified-Since, gzip) with a local cache; a failed source falls back to its cached copy

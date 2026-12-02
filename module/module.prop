@@ -1,7 +1,7 @@
 id=bindhosts
 name=HostSentinel
-version=v2.3.0
-versionCode=230
+version=v2.3.1
+versionCode=231
 author=kherio (fork of bindhosts by xx, KOWX712)
 updateJson=https://raw.githubusercontent.com/kherio/HostSentinel/master/update.json
 description=Systemless hosts for APatch, KernelSU and Magisk 

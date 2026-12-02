@@ -8,11 +8,23 @@ Fully standalone, self-updating. A hardened fork of [bindhosts](https://github.c
 
 ## What is different from upstream
 
-- Built-in update detector and updater (WebUI banner, `bindhosts --check-update`, `bindhosts --update`), sha256 verified
-- Downloaded hosts lists are validated, HTTP errors are never written to the hosts file
-- The hosts file is written in one go, `--force-update`/cron never overlap
-- Sanitized WebUI docs, no third party mirrors, checksum verified companion app
-- Redesigned home screen with status, counters and quick actions
+Security and reliability
+- Downloaded hosts lists are validated: HTTP errors and non-hosts content never reach the hosts file
+- The hosts file is written in one go; `--force-update` and cron never overlap
+- The WebUI no longer builds shell commands from raw input; names and docs are sanitized, no third party mirrors, checksum verified companion app
+
+Updates
+- Built-in update detector and updater (WebUI banner, `--check-update`, `--update`), sha256 verified, only from this repo's releases
+- Canary builds from the repo's rolling `canary` pre-release
+- Faster hosts updates: sources are downloaded in parallel, with conditional requests (If-Modified-Since, gzip) and a local cache; an unreachable source falls back to its cached copy and nothing is rebuilt when no list changed
+
+WebUI
+- Home: state-colored status card with counters, last update, Update now / Pause / Resume, auto-update switch with the next scheduled run
+- Home search: Allow a blocked domain with one tap, or Block a domain that is not in the list
+- Hosts: search, a single Add dialog, a switch per source and custom rule, domain count per source (failed sources are flagged) and a row menu (edit, enable/disable, copy, delete)
+
+Command line
+- `--blacklist <domain>` blocks a domain right away, `--pause` / `--resume` toggle protection
 
 The module id stays `bindhosts`, so it installs over the original and keeps your lists.
 
@@ -44,12 +56,12 @@ The module id stays `bindhosts`, so it installs over the original and keeps your
 
 ## Links
 
-- Download [here](https://github.com/bindhosts/bindhosts/releases)
+- Download [here](https://github.com/kherio/HostSentinel/releases) (`HostSentinel.zip`)
 - Looking for more sources? [here](Documentation/sources.md)
 - Localization [guide](Documentation/localize.md)
 
 ## Help and Support
 
-Report [here](https://github.com/bindhosts/bindhosts/issues) if you encounter any issues.
+Report [here](https://github.com/kherio/HostSentinel/issues) if you encounter any issues.
 
-[Pull requests](https://github.com/bindhosts/bindhosts/pulls) are always welcome.
+[Pull requests](https://github.com/kherio/HostSentinel/pulls) are always welcome.

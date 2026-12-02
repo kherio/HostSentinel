@@ -222,3 +222,14 @@
     color: var(--md-sys-color-on-error-container);
 }
 .link-box md-switch { flex-shrink: 0; margin-inline-start: 6px; }
+
+.link-text-wrap { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.link-sub { font-size: 0.75em; color: var(--md-sys-color-on-surface-variant); }
+.link-sub.failed { color: var(--md-sys-color-error); }
+.more-btn { flex-shrink: 0; border: none; background: transparent; color: var(--md-sys-color-on-surface-variant); width: 36px; height: 36px; border-radius: 18px; display: flex; align-items: center; justify-content: center; }
+#row-menu { position: fixed; z-index: 1000; min-width: 190px; background: var(--md-sys-color-surface-container-high); border-radius: 12px; padding: 6px 0; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+#row-menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 16px; border: none; background: transparent; color: var(--md-sys-color-on-surface); font-family: inherit; font-size: 0.95em; text-align: start; }
+#row-menu button.danger { color: var(--md-sys-color-error); }
+.scrollable-list:has(.more-btn) { overflow: hidden; }
+.scrollable-list:has(.more-btn) .link-box { flex: 1; min-width: 0; width: auto; }
+.scrollable-list:has(.more-btn) .link-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
