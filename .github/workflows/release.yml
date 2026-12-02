@@ -49,24 +49,29 @@ jobs:
 
     - name: Set variables
       id: setup
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         MODULE_DESC="Systemless hosts for APatch, KernelSU and Magisk."
         CURRENT_VERSION_CODE=$(jq -r .versionCode update.json)
-        PREVIOUS_VERSION_CODE=$(jq -r .versionCode <(git show HEAD~1:update.json))
         COMMIT_ID=$(git rev-parse --short HEAD)
         echo "ZIP_NAME=${{ env.MODULE_NAME }}_${CURRENT_VERSION_CODE}-${COMMIT_ID}" >> $GITHUB_ENV
-        echo "VERSION=$(jq -r .version update.json)" >> $GITHUB_ENV
-        CHANGELOG_RAW=$(git diff HEAD^ HEAD -- "CHANGELOG.md" | grep '^+[^+]' | sed 's/^+//')
+        VERSION=$(jq -r .version update.json)
+        echo "VERSION=$VERSION" >> $GITHUB_ENV
+        # notes = the changelog section of the version being released
+        # (works with merge, squash and rebase merges alike)
+        CHANGELOG_RAW=$(awk -v v="${VERSION#v}" '/^### /{p=(index($0,"### " v)==1); next} p' CHANGELOG.md)
         {
           echo "CHANGELOG<<EOF"
           echo -e "## ${{ env.MODULE_NAME }}\n${MODULE_DESC}\n\n---\n\n# Changelog:\n${CHANGELOG_RAW}"
           echo "EOF"
         } >> $GITHUB_ENV
         
-        if [ "$CURRENT_VERSION_CODE" -gt "$PREVIOUS_VERSION_CODE" ]; then
-          echo "version_changed=true" >> $GITHUB_ENV
-        else
+        # release only when this version has no release yet
+        if gh release view "$VERSION" > /dev/null 2>&1; then
           echo "version_changed=false" >> $GITHUB_ENV
+        else
+          echo "version_changed=true" >> $GITHUB_ENV
         fi
 
     - name: Upload artifact
