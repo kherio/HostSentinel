@@ -320,10 +320,20 @@ toggle_updatejson() {
 # because everyone is trying to crack encryption so i just don't use encryption because 
 # no one is looking at unencrypted data because everyone wants encrypted data to crack
 if curl --version > /dev/null 2>&1; then
-	download() { curl --connect-timeout 10 --max-time 30 -Ls "$1"; }
+	# -f: HTTP errors (404, 500...) must fail instead of writing the error page to stdout
+	download() { curl --connect-timeout 10 --max-time 30 -fLs "$1"; }
 else
 	download() { busybox wget -T 10 --no-check-certificate -qO - "$1"; }
 fi
+
+# hosts-format sanitizer, stdin -> stdout
+# strips comments, CRLF, tabs and extra spaces, converts 127.0.0.1 to 0.0.0.0
+# and drops everything that is not "<ip> <hostname> [hostname...]"
+# (html error pages, garbage, etc). custom rulesets with other IPs are kept
+clean_hosts() {
+	sed 's/#.*//; s/\r$//; s/[[:space:]][[:space:]]*/ /g; s/^ //; s/ $//; s/^127\.0\.0\.1 /0.0.0.0 /' |
+	grep -E '^([0-9]{1,3}(\.[0-9]{1,3}){3}|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*)( [A-Za-z0-9._-]+)+$'
+}
 
 adblock() {
 	illusion
@@ -358,19 +368,24 @@ adblock() {
 		return
 	fi
 
+	# keep only valid hosts entries
+	clean_hosts < "$rwdir/temphosts" > "$rwdir/temphosts.clean"
+	mv -f "$rwdir/temphosts.clean" "$rwdir/temphosts"
+
 	# if temphosts is empty (can happen if sources were valid but returned no content)
 	[ ! -s "$rwdir/temphosts" ] && {
-		echo "[!] downloaded hosts content is empty"
+		echo "[!] downloaded hosts content is empty or invalid"
 		echo "[!] using old hosts file!"
 		# strip first two lines since thats just localhost
-		tail -n +3 $target_hostsfile > "$rwdir/temphosts"
+		# and keep only the blocked entries, custom rules are restored below
+		tail -n +3 $target_hostsfile | grep '^0\.0\.0\.0 ' > "$rwdir/temphosts"
 		}
 	# localhost
 	printf "127.0.0.1 localhost\n::1 localhost\n" > $target_hostsfile
 	# always restore user's custom rules
 	sed 's/#.*//; /^$/d; s/\r$//; s/^disabled|//g' $PERSISTENT_DIR/custom*.txt >> $target_hostsfile
 	# blacklist.txt
-	for i in $(sed 's/#.*//' $PERSISTENT_DIR/blacklist.txt ); do echo "0.0.0.0 $i" >> "$rwdir/temphosts"; done
+	sed 's/#.*//; s/\r$//; s/^[[:space:]]*//; s/[[:space:]]*$//; /^$/d; s/^/0.0.0.0 /' $PERSISTENT_DIR/blacklist.txt | clean_hosts >> "$rwdir/temphosts"
 	# whitelist.txt
 	echo "[+] processing whitelist"
 	# make sure tempwhitelist isnt empty
@@ -387,9 +402,7 @@ adblock() {
 		for i in $(sort -u "$rwdir/remote_whitelist" ); do echo "$i" ; done >> "$rwdir/tempwhitelist"
 	fi
 	for i in $(sed 's/#.*//' $PERSISTENT_DIR/whitelist.txt); do echo "$i" ; done >> "$rwdir/tempwhitelist"
-	# sed strip out everything with # and !, double space to single space, delete empty lines, dos2unix (CRLF), replace all 127.0.0.1 to 0.0.0.0
-	# then sort uniq, then grep out whitelist.txt from it
-	sed -i 's/#.*//; /!/d; s/  */ /g; /^$/d; s/\r$//; s/127.0.0.1/0.0.0.0/g' "$rwdir/temphosts"
+	# temphosts is already sanitized, sort uniq then grep out whitelist.txt from it
 	# no need to -x on grep, allow wildmatches! bindhosts/issue #112
 	sort -u "$rwdir/temphosts" | grep -Fvf "$rwdir/tempwhitelist" >> $target_hostsfile
 	# mark it, will be read by service.sh to deduce
