@@ -1,52 +1,12 @@
 import { exec, spawn } from 'kernelsu-alt';
-import { showPrompt, reboot, basePath, moduleDirectory, linkRedirect, filePaths, fetchText, updateUIVisibility } from '../../utils/util.js';
+import { showPrompt, reboot, basePath, moduleDirectory, linkRedirect, filePaths, fetchText, updateUIVisibility, shQuote, escapeHtml } from '../../utils/util.js';
 import { checkForUpdate, runInDialog, startUpdate } from '../../utils/updater.js';
 import { getString } from '../../utils/language.js';
 import { FileSelector } from '../../utils/file_selector.js';
 import { addCopyToClipboardListeners, setupDocsMenu } from '../../utils/docs.js';
 import { formatCapturedLogs, capturedLogs } from '../../utils/log_catcher.js';
+
 let isDownloading = false;
-
-/**
- * Check if user has installed HostSentinel app
- * Show QS tile option when user has not installed HostSentinel app
- * Click to install HostSentinel app
- * @returns {void}
- */
-function checkHostSentinelApp() {
-    const tilesContainer = document.getElementById('tiles-container');
-
-    exec("pm path me.itejo443.HostSentinel")
-        .then(({ errno }) => {
-            if (errno !== 0) tilesContainer.style.display = "flex";
-        });
-}
-
-/**
- * Install the HostSentinel app
- * @returns {void}
- * @see controlPanelEventlistener - Calling this function
- */
-function installHostSentinelApp() {
-    if (isDownloading) return;
-    isDownloading = true;
-    showPrompt(getString('control_panel_installing'), true, 10000);
-    const tilesContainer = document.getElementById('tiles-container');
-    const output = spawn("sh", [`${moduleDirectory}/HostSentinel-app.sh`], { env: { WEBUI_QUIET: "true" }});
-    output.stdout.on('data', (data) => {
-        if (data.includes("[+]")) {
-            showPrompt(getString('control_panel_installed'), true, 5000);
-            tilesContainer.style.display = "none";
-        } else if (data.includes("[x] Failed to download")) {
-            showPrompt(getString('control_panel_download_fail'), false);
-        } else if (data.includes("[*]")) {
-            showPrompt(getString('control_panel_install_fail'), false, 5000);
-        }
-    });
-    output.on('exit', () => {
-        isDownloading = false;
-    });
-}
 
 /**
  * Check module update status
@@ -312,10 +272,26 @@ function openTcpdumpTerminal() {
                 div.innerHTML = `
                     <div class="tcpdump-type">${type}</div>
                     <div class="tcpdump-domain tcpdump-result copy-link">
-                        ${domain}
+                        ${escapeHtml(domain)}
                         <md-ripple></md-ripple>
                     </div>
+                    ${/^[A-Za-z0-9._-]+$/.test(domain) ? `<button class="tcpdump-allow" type="button">${escapeHtml(getString('action_allow'))}</button>` : ''}
                 `;
+                const allowBtn = div.querySelector('.tcpdump-allow');
+                if (allowBtn) {
+                    allowBtn.onclick = async () => {
+                        allowBtn.disabled = true;
+                        const r = await exec(`sh ${moduleDirectory}/HostSentinel.sh --whitelist ${shQuote(domain)}`);
+                        if (r.errno === 0) {
+                            allowBtn.textContent = getString('tcpdump_allowed');
+                            allowBtn.classList.add('done');
+                            showPrompt(getString('query_remove_prompt', domain));
+                        } else {
+                            allowBtn.disabled = false;
+                            showPrompt(getString('query_remove_error', domain), false);
+                        }
+                    };
+                }
                 document.querySelector('.tcpdump-content').appendChild(div);
                 terminal.scrollTop = terminal.scrollHeight;
                 addCopyToClipboardListeners();
@@ -526,7 +502,6 @@ function controlPanelEventlistener(event) {
     const controlPanel = {
         "language-container": openLanguageMenu,
         "tcpdump-container": openTcpdumpTerminal,
-        "tiles-container": installHostSentinelApp,
         "update-toggle-container": toggleModuleUpdate,
         "action-redirect-container": toggleActionRedirectWebui,
         "cron-toggle-container": toggleCron,
@@ -556,7 +531,6 @@ export function mount() {
 export function onShow() {
     updateUIVisibility();
     checkUpdateStatus();
-    checkHostSentinelApp();
     checkMagisk();
     checkCronStatus();
     checkTcpdump();

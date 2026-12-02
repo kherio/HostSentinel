@@ -7,6 +7,7 @@ Systemless hosts for APatch, KernelSU and Magisk
 ### 2.4.0 (HostSentinel)
 - module: renamed everything to HostSentinel (module id, data folder, scripts); installing over an older version migrates lists, settings, cache and schedule and retires the previous module
 - module: removed the third party companion app installer and the translation bundle downloader
+- webui: Allow button next to every domain in the network monitor
 - webui: new Hosts tab with filter chips (All, Sources, Allowed, Blocked, Rules), counters and an empty state
 ### 2.3.1 (HostSentinel)
 - release: the zip is now published as HostSentinel.zip (HostSentinel.zip is kept for older versions)

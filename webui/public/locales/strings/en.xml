@@ -177,4 +177,5 @@
     <string name="hosts_filter_block">Blocked</string>
     <string name="hosts_filter_rules">Rules</string>
     <string name="hosts_empty">Nothing here yet. Tap + to add an entry.</string>
+    <string name="tcpdump_allowed">Allowed</string>
 </resources>
