@@ -130,16 +130,10 @@ fi
 
 # cronjobs
 # this is optional and opt-in
+# service can rerun on soft reboot, ensure_crond never starts a second crond
 [ -d $PERSISTENT_DIR/crontabs ] && {
-	# service can rerun on soft reboot so dont start another crond
-	crond_run=false
-	for i in $(busybox pidof busybox); do
-		grep -q "bindhosts/crontabs" "/proc/$i/cmdline" > /dev/null 2>&1 && crond_run=true
-    done
-	[ "$crond_run" = false ] && {
-		echo "bindhosts: service.sh - enabling crond" >> /dev/kmsg
-		busybox crond -bc $PERSISTENT_DIR/crontabs -L /dev/null
-	}
+	echo "bindhosts: service.sh - enabling crond" >> /dev/kmsg
+	ensure_crond
 }
 
 # symlink for magisk
@@ -176,8 +170,9 @@ if [ -w $target_hostsfile ] ; then
 	# read out if Adaway did something 
 	[ "$adaway_enabled" = true ] && string="description=status: active ✅ | 🛑 AdAway 🕊️"
 else
+	# do not disable ourselves, a target that is not writable yet at boot
+	# can be transient. the status tells the user and bindhosts.sh retries
 	string="description=status: failed 😭 needs correction 💢"
-	touch $MODDIR/disable
 fi
 
 # do not bother updating if generated string is the same
@@ -193,6 +188,10 @@ busybox mv -f "$MODDIR/module.prop.tmp" "$MODDIR/module.prop"
 } # apply_description
 
 apply_description & #fork in background
+
+# look for a new module version a bit after boot (respects the update toggle)
+# the result lands in $PERSISTENT_DIR/update_status, the webui shows it
+( sleep 120; sh "$MODDIR/bindhosts.sh" --check-update > /dev/null 2>&1 ) &
 
 if [ ! "$APATCH" = true ] && [ ! "$KSU" = true ]; then
 	until [ "$(getprop sys.boot_completed)" = "1" ]; do

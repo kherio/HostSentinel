@@ -78,11 +78,7 @@ illusion () {
 }
 
 run_crond() {
-	[ ! -d "$PERSISTENT_DIR/crontabs" ] && {
-		mkdir "$PERSISTENT_DIR/crontabs"
-		echo "[+] running crond"
-		busybox crond -bc "$PERSISTENT_DIR/crontabs" -L /dev/null
-	}
+	ensure_crond && echo "[+] crond running"
 }
 
 _month_txt2dec() {
@@ -496,6 +492,43 @@ quick_reset_restore () {
 	sed -i "s/^description=.*/$string/g" $MODDIR/module.prop
 }
 
+# locked_exec <command...>: run a function unless another instance is running
+# used by --force-update (cron too), --pause and --resume. unlike --action,
+# which toggles, these never kill a running instance
+locked_exec() {
+	if [ -f "$rwdir/bindhosts_lockfile" ]; then
+		locked_pid=$(cat "$rwdir/bindhosts_lockfile")
+		if [ -d "/proc/$locked_pid" ] && grep -q "bindhosts" "/proc/$locked_pid/cmdline" > /dev/null 2>&1; then
+			echo "[*] bindhosts is already running (pid $locked_pid), skipping"
+			return 1
+		fi
+	fi
+	echo $$ > "$rwdir/bindhosts_lockfile"
+	"$@"
+	locked_rc=$?
+	rm -f "$rwdir/bindhosts_lockfile" > /dev/null 2>&1
+	return $locked_rc
+}
+
+# --pause: reset hosts but keep a backup, --resume puts it back
+pause_protection() {
+	if [ -f "$PERSISTENT_DIR/bindhosts_backup" ]; then
+		echo "[*] already paused"
+		return 0
+	fi
+	quick_reset_restore
+}
+
+resume_protection() {
+	if [ -f "$PERSISTENT_DIR/bindhosts_backup" ]; then
+		# restores the backup (or updates if the backup is blank)
+		quick_reset_restore
+	else
+		# paused with --force-reset, or never active: build it again
+		run
+	fi
+}
+
 action () {
 	# single instance lock
 	# as the script sometimes takes some time processing
@@ -586,6 +619,11 @@ hosts_lastmod () {
 	echo "[+] Last update at: $(date -r $target_hostsfile)"
 }
 
+# unix time of the last hosts update, for the webui
+hosts_epoch () {
+	date -r "$target_hostsfile" +%s
+}
+
 hosts_query () {
 	shift
 	if [ -z "$1" ]; then 
@@ -598,14 +636,16 @@ hosts_query () {
 }
 
 instant_whitelist() {
-	# Backend for WebUI: whitelist domain instantly without re-run action
+	# Backend for WebUI: whitelist domains instantly without re-run action
 	shift
 	[ -n "$1" ] || return
-	# exact line match only, so whitelisting ads.com does not drop ads.com.br
-	# and the domain is never interpreted as a sed/grep pattern
-	grep -vxF -e "0.0.0.0 $1" "$target_hostsfile" > "$rwdir/temphosts"
-	cat "$rwdir/temphosts" > "$target_hostsfile"
-	grep -qxF -e "$1" "$PERSISTENT_DIR/whitelist.txt" || echo "$1" >> "$PERSISTENT_DIR/whitelist.txt"
+	for domain in "$@"; do
+		# exact line match only, so whitelisting ads.com does not drop ads.com.br
+		# and the domain is never interpreted as a sed/grep pattern
+		grep -vxF -e "0.0.0.0 $domain" "$target_hostsfile" > "$rwdir/temphosts"
+		cat "$rwdir/temphosts" > "$target_hostsfile"
+		grep -qxF -e "$domain" "$PERSISTENT_DIR/whitelist.txt" || echo "$domain" >> "$PERSISTENT_DIR/whitelist.txt"
+	done
 	rm -f "$rwdir/temphosts"
 }
 
@@ -622,82 +662,173 @@ manager_install_zip() {
 	# sanity check	
 	if [ -z "$1" ] || [ ! -f "$1" ] || [ ! -f "$PERSISTENT_DIR/root_manager.sh" ]; then 
 		echo "[!] no manager logged, nothing specified or file not found"
-		return
+		return 1
 	fi
 	# webui flag
 	[ -n "$KSU_WEBUI" ] && touch "$PERSISTENT_DIR/bindhosts_webui"
 	# read which manager
 	. "$PERSISTENT_DIR/root_manager.sh"
+	install_rc=0
 	case $manager in
 		APatch) 
 			echo "[+] installing via apd" 
-			apd module install "$1" 
+			apd module install "$1" || install_rc=1
 			;;
 		KernelSU) 
 			echo "[+] installing via ksud" 
-			ksud module install "$1" 
+			ksud module install "$1" || install_rc=1
 			;;
 		Magisk) 
 			echo "[+] installing via magisk" 
-			magisk --install-module "$1" 
+			magisk --install-module "$1" || install_rc=1
 			;;
 		*) # catch invalid
 			echo "[!] root manager unknown??"
-			exit 1
+			install_rc=1
 			;;
 	esac
 	# cleanup
 	rm -f "$PERSISTENT_DIR/bindhosts_webui"
+	return $install_rc
 }
 
 update_locales() {
 	link1="https://raw.githubusercontent.com/bindhosts/bindhosts/bot/locales.zip"
-	link2="https://gh.sevencdn.com/$link1"
 	error=0
 	echo "[+] downloading: $link1"
-	download "$link1" > "$rwdir/locales.zip" || download "$link2" > "$rwdir/locales.zip"
+	download "$link1" > "$rwdir/locales.zip"
 	[ -s "$rwdir/locales.zip" ] || error=1
-	unzip -o "$rwdir/locales.zip" -d "$MODDIR/webroot/locales" || error=1
+	[ "$error" -eq 0 ] && { unzip -o "$rwdir/locales.zip" -d "$MODDIR/webroot/locales" || error=1; }
 	rm -f "$rwdir/locales.zip"
 	[ "$error" -eq 0 ] || exit 1
 }
 
-install_latest_artifact() {
-	# likely won't happen but lets be defensive
+##### self update
+# updates are only ever fetched from this repo's GitHub releases, over https,
+# and the zip must match the sha256 published next to it in the same release
+UPDATE_REPO="kherio/HostSentinel"
+UPDATE_JSON_URL="https://raw.githubusercontent.com/$UPDATE_REPO/master/update.json"
+UPDATE_URL_PREFIX="https://github.com/$UPDATE_REPO/releases/"
+CANARY_ZIP_URL="${UPDATE_URL_PREFIX}download/canary/bindhosts-canary.zip"
+UPDATE_STATUS="$PERSISTENT_DIR/update_status"
+UPDATE_CHECK_INTERVAL=21600 # seconds, 6h
+
+# https only, curl only (wget has no certificate checking here)
+secure_download() {
+	case "$1" in https://*) ;; *) return 1 ;; esac
+	if ! curl --version > /dev/null 2>&1; then
+		echo "[!] curl is required for secure downloads" >&2
+		return 1
+	fi
+	curl --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 120 -fLs "$1"
+}
+
+# json_get <key>: read a flat json value from stdin, keeps only safe characters
+json_get() {
+	sed -n 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"\{0,1\}\([^",}]*\).*/\1/p' | head -n1 | tr -cd 'A-Za-z0-9._:/+-'
+}
+
+# --check-update [--force]
+# writes $UPDATE_STATUS, which the webui reads
+check_update() {
+	shift
+	if ! grep -q "^updateJson" "$MODDIR/module.prop"; then
+		echo "[x] module update checks are disabled"
+		return 1
+	fi
+	now=$(date +%s)
+	if [ "$1" != "--force" ] && [ -f "$UPDATE_STATUS" ]; then
+		. "$UPDATE_STATUS"
+		if [ $((now - ${update_checked:-0})) -lt "$UPDATE_CHECK_INTERVAL" ] && [ "${update_current_code:-0}" = "$versionCode" ]; then
+			echo "[+] checked recently, use --check-update --force to check again"
+			[ "$update_available" = 1 ] && echo "[+] update available: $update_latest_version"
+			return 0
+		fi
+	fi
+	update_json=$(secure_download "$UPDATE_JSON_URL")
+	latest_version=$(echo "$update_json" | json_get version)
+	latest_code=$(echo "$update_json" | json_get versionCode)
+	latest_zip=$(echo "$update_json" | json_get zipUrl)
+	case "$latest_code" in ''|*[!0-9]*)
+		echo "[!] could not read update info, are you offline?"
+		return 1 ;;
+	esac
+	available=0
+	[ "$latest_code" -gt "$versionCode" ] && available=1
+	{
+		echo "update_checked=$now"
+		echo "update_current_code=$versionCode"
+		echo "update_latest_version=$latest_version"
+		echo "update_latest_code=$latest_code"
+		echo "update_url=$latest_zip"
+		echo "update_available=$available"
+	} > "$UPDATE_STATUS"
+	if [ "$available" = 1 ]; then
+		echo "[+] update available: $latest_version (installed code: $versionCode)"
+	else
+		echo "[+] up to date (code $versionCode)"
+	fi
+}
+
+# fetch_and_install_zip <url>: download, verify sha256 and hand it to the root manager
+fetch_and_install_zip() {
+	case "$1" in
+		"$UPDATE_URL_PREFIX"*) ;;
+		*) echo "[!] refusing to download from outside github.com/$UPDATE_REPO/releases"; return 1 ;;
+	esac
 	if [ ! -f "$PERSISTENT_DIR/root_manager.sh" ]; then
 		echo "[!] root manager not detected"
-		exit 1
+		return 1
 	fi
-
-	# via nightly.link
-	latest_zip_url=$(download "https://nightly.link/bindhosts/bindhosts/workflows/release/master?preview" | sed 's/>/\n/g; s/</\n/g' | busybox grep -E "^https.*\.zip$" | head -n1)
-	latest_zip_local="$rwdir/bindhosts_latest.zip"
-
-	# download
-	if echo "$latest_zip_url" | grep -q "^https"; then
-		echo "[+] downloading: $latest_zip_url "
-		download "$latest_zip_url" > "$latest_zip_local"
-		# check if empty
-		if [ ! -s "$latest_zip_local" ]; then
-			echo "[!] artifact download failed or file is empty"
-			rm "$latest_zip_local"
-			exit 1
-		fi
-	else
-		echo "[!] failure grabbing latest artifact" 
-		exit 1
+	update_zip="$rwdir/bindhosts_update.zip"
+	rm -f "$update_zip"
+	echo "[+] downloading: $1"
+	secure_download "$1" > "$update_zip"
+	if [ ! -s "$update_zip" ]; then
+		echo "[!] download failed or file is empty"
+		rm -f "$update_zip"
+		return 1
 	fi
-
-	# install
-	if [ -f "$latest_zip_local" ] ; then
-		echo "[+] zip: $latest_zip_local" 
-		manager_install_zip "$latest_zip_local"
-		update_locales || true
-	else
-		echo "[x] artifact download fail"
-		exit 1
+	expected=$(secure_download "$1.sha256" | sed -n 's/^\([0-9a-fA-F]\{64\}\).*/\1/p' | head -n1 | tr 'A-F' 'a-f')
+	if [ -z "$expected" ]; then
+		echo "[!] no checksum published for this zip, refusing to install"
+		rm -f "$update_zip"
+		return 1
 	fi
-	[ -f "$latest_zip_local" ] && rm "$latest_zip_local"
+	actual=$(busybox sha256sum "$update_zip" | cut -d ' ' -f1)
+	if [ "$expected" != "$actual" ]; then
+		echo "[!] checksum mismatch, refusing to install"
+		echo "[!] expected: $expected"
+		echo "[!] got:      $actual"
+		rm -f "$update_zip"
+		return 1
+	fi
+	echo "[+] checksum ok"
+	manager_install_zip "$update_zip"
+	fetch_rc=$?
+	rm -f "$update_zip"
+	return $fetch_rc
+}
+
+# --update
+update_module() {
+	check_update x --force || return 1
+	. "$UPDATE_STATUS"
+	if [ "$update_available" != 1 ]; then
+		echo "[+] nothing to update"
+		return 0
+	fi
+	echo "[+] updating to $update_latest_version"
+	fetch_and_install_zip "$update_url" || return 1
+	rm -f "$UPDATE_STATUS"
+	echo "[+] update installed, reboot to apply"
+}
+
+# --install-canary
+install_latest_artifact() {
+	echo "[!] canary builds are untested pre-releases"
+	fetch_and_install_zip "$CANARY_ZIP_URL" || return 1
+	echo "[+] canary installed, reboot to apply"
 }
 
 show_help () {
@@ -708,10 +839,14 @@ show_help () {
 	printf " --query <URL> \t\tcheck hosts file for pattern\n"
 	printf " --force-update \tforce an update\n" 
 	printf " --force-reset \t\tforce a reset\n"
+	printf " --pause \t\tpause blocking (hosts reset, backup kept)\n"
+	printf " --resume \t\tresume blocking\n"
 	printf " --custom-cron \t\tcustom update schedule\n"
 	printf "\t\t\tif you do NOT know this, use --enable-cron\n"
 	printf " --enable-cron \t\tenables scheduled updates (10AM daily)\n"
 	printf " --disable-cron \tdisables scheduled updates\n"
+	printf " --check-update \tcheck for a new HostSentinel version\n"
+	printf " --update \t\tdownload, verify and install the latest version\n"
 	printf " --help \t\tdisplays this message\n"
 }
 
@@ -721,15 +856,20 @@ case "$1" in
 	--tcpdump) run_tcpdump; exit ;;
 	--stop-tcpdump) stop_tcpdump; exit ;;
 	--query) hosts_query "$@"; exit ;;
-	--force-update) run; exit ;;
+	--force-update) locked_exec run; exit $? ;;
+	--pause) locked_exec pause_protection; exit $? ;;
+	--resume) locked_exec resume_protection; exit $? ;;
 	--force-reset) reset; exit ;;
 	--custom-cron) custom_cron "$@"; exit ;;
 	--enable-cron) enable_cron; exit ;;
 	--disable-cron) disable_cron; exit ;;
 	--toggle-updatejson) toggle_updatejson; exit ;;
 	--hosts-lastmod) hosts_lastmod; exit ;;
+	--hosts-epoch) hosts_epoch; exit ;;
 	--whitelist) instant_whitelist "$@"; exit ;;
-	--install-canary) install_latest_artifact; exit;;
+	--install-canary) install_latest_artifact; exit $? ;;
+	--check-update) check_update "$@"; exit $? ;;
+	--update) update_module; exit $? ;;
 	--update-locales) update_locales; exit;;
 	--setup-link) setup_link; exit;;
 	--help|*) show_help; exit ;;
