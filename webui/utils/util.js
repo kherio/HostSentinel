@@ -45,6 +45,12 @@ export async function fetchText(url, fallbackPath) {
  * @param {string} link - The link to redirect in browser
  */
 export function linkRedirect(link) {
+    // plain http(s) links only. the link ends up in a shell command in some
+    // setups, so anything with quotes, $, ;, backticks, spaces... is refused
+    if (typeof link !== 'string' || !/^https?:\/\/[\w.~:/?#@!*+,=%&-]+$/.test(link)) {
+        toast("Refused to open an unsafe link");
+        return;
+    }
     toast("Redirecting to " + link);
 
     setTimeout(() => {
@@ -54,7 +60,7 @@ export function linkRedirect(link) {
             intent.setData(link);
             webui.startActivity(intent);
         } else {
-            exec(`am start -a android.intent.action.VIEW -d ${link}`, { env: { PATH: '/system/bin' }})
+            exec(`am start -a android.intent.action.VIEW -d '${link}'`, { env: { PATH: '/system/bin' }})
                 .then(({ errno }) => {
                     if (errno !== 0) {
                         toast("Failed to open link with exec");
@@ -63,6 +69,24 @@ export function linkRedirect(link) {
                 });
         }
     }, 100);
+}
+
+/**
+ * Quote a value for a POSIX shell, single quotes
+ * @param {string} value - Untrusted text
+ * @returns {string}
+ */
+export function shQuote(value) {
+    return `'${String(value).replace(/'/g, `'\\''`)}'`;
+}
+
+/**
+ * Escape text before putting it into innerHTML
+ * @param {string} text - Untrusted text
+ * @returns {string}
+ */
+export function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 /**
@@ -359,7 +383,7 @@ export function updateUIVisibility(terminalId = null, isOpen = false) {
         // Restore title
         if (config.title) {
             if (config.title === 'footer_home') {
-                titleControl.textContent = 'bindhosts ';
+                titleControl.textContent = 'HostSentinel ';
             } else {
                 titleControl.textContent = getString(config.title);
             }
