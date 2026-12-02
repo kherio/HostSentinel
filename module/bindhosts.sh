@@ -347,18 +347,24 @@ adblock() {
 	# download routine start!
 	successful_downloads=0
 	total_downloads=0
+	# per source stats for the webui: "<valid entries> <url>", -1 if it failed
+	: > "$rwdir/source_stats"
 	set -f # urls may contain * or ?
 	for url in $sources ; do
 		total_downloads=$((total_downloads + 1))
 		echo "[>] fetching $url"
-		if download "$url" >> "$rwdir/temphosts"; then
+		if download "$url" > "$rwdir/source.tmp"; then
 			successful_downloads=$((successful_downloads + 1))
+			echo "$(clean_hosts < "$rwdir/source.tmp" | wc -l | tr -d ' ') $url" >> "$rwdir/source_stats"
+			cat "$rwdir/source.tmp" >> "$rwdir/temphosts"
 			echo "" >> "$rwdir/temphosts"
 		else
+			echo "-1 $url" >> "$rwdir/source_stats"
 			echo "[x] failed downloading $url"
 		fi
 	done
 	set +f
+	rm -f "$rwdir/source.tmp"
 
 	# if all downloads failed we are probably offline, abort the update.
 	if [ "$successful_downloads" -eq 0 ] && [ "$total_downloads" -gt 0 ]; then
@@ -413,6 +419,7 @@ adblock() {
 	echo "# bindhosts v$versionCode" >> "$rwdir/newhosts"
 	# cat and not mv, the target may be a bind mount source
 	cat "$rwdir/newhosts" > $target_hostsfile
+	cp "$rwdir/source_stats" "$PERSISTENT_DIR/source_stats" 2>/dev/null
 }
 
 reset() {
@@ -441,7 +448,7 @@ run() {
 	# ready for reset again
 	(cat $PERSISTENT_DIR/*.txt; date +%F) | busybox crc32 > $PERSISTENT_DIR/bindhosts_state
 	# cleanup
-	rm -f "$rwdir/remote_whitelist" "$rwdir/temphosts" "$rwdir/tempwhitelist" "$rwdir/newhosts" "$PERSISTENT_DIR/bindhosts_backup" > /dev/null 2>&1
+	rm -f "$rwdir/remote_whitelist" "$rwdir/temphosts" "$rwdir/tempwhitelist" "$rwdir/newhosts" "$rwdir/source_stats" "$PERSISTENT_DIR/bindhosts_backup" > /dev/null 2>&1
 }
 
 # adaway is installed and hosts are modified by adaway, dont overthrow
@@ -649,6 +656,30 @@ instant_whitelist() {
 	rm -f "$rwdir/temphosts"
 }
 
+# --blacklist <domain...>: block domains right away and keep them in blacklist.txt
+instant_blacklist() {
+	shift
+	[ -n "$1" ] || return 1
+	for domain in "$@"; do
+		# plain hostnames only, nothing that could end up as something else in the hosts file
+		if ! echo "$domain" | grep -qE '^[A-Za-z0-9._-]+$'; then
+			echo "[x] invalid domain: $domain"
+			return 1
+		fi
+		grep -qxF -e "$domain" "$PERSISTENT_DIR/blacklist.txt" || echo "$domain" >> "$PERSISTENT_DIR/blacklist.txt"
+		grep -qxF -e "0.0.0.0 $domain" "$target_hostsfile" && continue
+		# keep the bindhosts marker as the last line
+		{
+			grep -v '^# bindhosts v' "$target_hostsfile"
+			echo "0.0.0.0 $domain"
+			grep '^# bindhosts v' "$target_hostsfile"
+		} > "$rwdir/temphosts"
+		cat "$rwdir/temphosts" > "$target_hostsfile"
+		echo "[+] blocked $domain"
+	done
+	rm -f "$rwdir/temphosts"
+}
+
 setup_link() {
 	# Backend for WebUI: locate target hosts file for querying and file fetching
 	rm -rf $MODDIR/webroot/link
@@ -838,6 +869,7 @@ show_help () {
 	printf " --tcpdump \t\tsniff dns requests via tcpdump\n"
 	printf " --query <URL> \t\tcheck hosts file for pattern\n"
 	printf " --force-update \tforce an update\n" 
+	printf " --blacklist <domain>\tblock a domain right away\n"
 	printf " --force-reset \t\tforce a reset\n"
 	printf " --pause \t\tpause blocking (hosts reset, backup kept)\n"
 	printf " --resume \t\tresume blocking\n"
@@ -867,6 +899,7 @@ case "$1" in
 	--hosts-lastmod) hosts_lastmod; exit ;;
 	--hosts-epoch) hosts_epoch; exit ;;
 	--whitelist) instant_whitelist "$@"; exit ;;
+	--blacklist) instant_blacklist "$@"; exit $? ;;
 	--install-canary) install_latest_artifact; exit $? ;;
 	--check-update) check_update "$@"; exit $? ;;
 	--update) update_module; exit $? ;;
