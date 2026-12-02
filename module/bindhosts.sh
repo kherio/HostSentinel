@@ -322,6 +322,38 @@ else
 	download() { busybox wget -T 10 --no-check-certificate -qO - "$1"; }
 fi
 
+# fetch_cached <url> <cachefile>
+# conditional download (If-Modified-Since from the cached copy, gzip allowed)
+# 0 = cache is fresh (updated or unchanged), 2 = download failed but an old copy exists, 1 = failed
+fetch_cached() {
+	_url="$1"; _cache="$2"
+	if curl --version > /dev/null 2>&1; then
+		if [ -s "$_cache" ]; then
+			_code=$(curl --compressed -R -fLs --retry 2 --retry-delay 1 --connect-timeout 10 --max-time 30 -z "$_cache" -o "$_cache.new" -w '%{http_code}' "$_url")
+		else
+			_code=$(curl --compressed -R -fLs --retry 2 --retry-delay 1 --connect-timeout 10 --max-time 30 -o "$_cache.new" -w '%{http_code}' "$_url")
+		fi
+		_rc=$?
+		if [ "$_rc" -eq 0 ] && [ "$_code" = "304" ]; then
+			rm -f "$_cache.new"
+			return 0
+		fi
+	else
+		busybox wget -T 10 --no-check-certificate -qO "$_cache.new" "$_url"
+		_rc=$?
+	fi
+	if [ "$_rc" -eq 0 ] && [ -s "$_cache.new" ]; then
+		mv -f "$_cache.new" "$_cache"
+		return 0
+	fi
+	rm -f "$_cache.new"
+	[ -s "$_cache" ] && return 2
+	return 1
+}
+
+# cache file for an url
+cache_file() { echo "$CACHE_DIR/$(printf %s "$1" | cksum | cut -d' ' -f1)"; }
+
 # hosts-format sanitizer, stdin -> stdout
 # strips comments, CRLF, tabs and extra spaces, converts 127.0.0.1 to 0.0.0.0
 # and drops everything that is not "<ip> <hostname> [hostname...]"
@@ -331,10 +363,13 @@ clean_hosts() {
 	grep -E '^([0-9]{1,3}(\.[0-9]{1,3}){3}|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*)( [A-Za-z0-9._-]+)+$'
 }
 
+CACHE_DIR="$PERSISTENT_DIR/cache"
+MAX_PARALLEL=6
+
 adblock() {
 	illusion
 	# leftovers from an interrupted run would be appended to
-	rm -f "$rwdir/temphosts" "$rwdir/temphosts.clean" "$rwdir/tempwhitelist" "$rwdir/remote_whitelist" "$rwdir/newhosts"
+	rm -f "$rwdir/temphosts" "$rwdir/temphosts.clean" "$rwdir/tempwhitelist" "$rwdir/remote_whitelist" "$rwdir/newhosts" "$rwdir"/src.* "$rwdir"/wl.* "$rwdir/used_cache"
 	# source processing start!
 	echo "[+] processing sources"
 	sources=$(sed 's/#.*//' $PERSISTENT_DIR/sources.txt | grep -v "^disabled" | grep http)
@@ -344,39 +379,56 @@ adblock() {
 		return
 	fi
 
-	# download routine start!
-	successful_downloads=0
+	# download routine start! all sources in parallel, each one cleaned in its own job
+	mkdir -p "$CACHE_DIR"
+	: > "$rwdir/used_cache"
 	total_downloads=0
+	fresh_ok=0
 	# per source stats for the webui: "<valid entries> <url>", -1 if it failed
 	: > "$rwdir/source_stats"
 	set -f # urls may contain * or ?
+	i=0; running=0
 	for url in $sources ; do
-		total_downloads=$((total_downloads + 1))
+		i=$((i + 1))
 		echo "[>] fetching $url"
-		if download "$url" > "$rwdir/source.tmp"; then
-			successful_downloads=$((successful_downloads + 1))
-			echo "$(clean_hosts < "$rwdir/source.tmp" | wc -l | tr -d ' ') $url" >> "$rwdir/source_stats"
-			cat "$rwdir/source.tmp" >> "$rwdir/temphosts"
-			echo "" >> "$rwdir/temphosts"
-		else
-			echo "-1 $url" >> "$rwdir/source_stats"
-			echo "[x] failed downloading $url"
-		fi
+		(
+			cf=$(cache_file "$url")
+			fetch_cached "$url" "$cf"; rc=$?
+			[ "$rc" -ne 1 ] && clean_hosts < "$cf" > "$rwdir/src.$i.clean"
+			echo "$rc" > "$rwdir/src.$i.rc"
+		) &
+		running=$((running + 1))
+		[ "$running" -ge "$MAX_PARALLEL" ] && { wait; running=0; }
+	done
+	wait
+	total_downloads=$i
+	i=0
+	for url in $sources ; do
+		i=$((i + 1))
+		case "$(cat "$rwdir/src.$i.rc" 2>/dev/null)" in
+			0) fresh_ok=$((fresh_ok + 1)) ;;
+			2) echo "[!] $url unreachable, using cached copy" ;;
+			*)
+				echo "-1 $url" >> "$rwdir/source_stats"
+				echo "[x] failed downloading $url"
+				continue ;;
+		esac
+		cache_file "$url" >> "$rwdir/used_cache"
+		echo "$(wc -l < "$rwdir/src.$i.clean" | tr -d ' ') $url" >> "$rwdir/source_stats"
+		cat "$rwdir/src.$i.clean" >> "$rwdir/temphosts"
+		rm -f "$rwdir/src.$i.clean" "$rwdir/src.$i.rc"
 	done
 	set +f
-	rm -f "$rwdir/source.tmp"
 
-	# if all downloads failed we are probably offline, abort the update.
-	if [ "$successful_downloads" -eq 0 ] && [ "$total_downloads" -gt 0 ]; then
+	# nothing could be reached (offline), abort the update.
+	if [ "$fresh_ok" -eq 0 ] && [ "$total_downloads" -gt 0 ]; then
 		echo "[!] all downloads failed, aborting update."
 		echo "[!] keeping existing hosts file."
 		rm -f "$rwdir/temphosts"
 		return
 	fi
 
-	# keep only valid hosts entries
-	clean_hosts < "$rwdir/temphosts" > "$rwdir/temphosts.clean"
-	mv -f "$rwdir/temphosts.clean" "$rwdir/temphosts"
+	touch "$rwdir/temphosts"
 
 	# if temphosts is empty (can happen if sources were valid but returned no content)
 	[ ! -s "$rwdir/temphosts" ] && {
@@ -401,9 +453,22 @@ adblock() {
 	# which actually greps out everything.
 	echo "256.256.256.256 bindhosts" > "$rwdir/tempwhitelist"
 	set -f # whitelist entries may contain * or ?
+	i=0
 	for url in $(sed 's/#.*//' $PERSISTENT_DIR/sources_whitelist.txt | grep http) ; do
+		i=$((i + 1))
 		echo "[>] fetching $url"
-		download "$url" >> "$rwdir/remote_whitelist" || echo "[x] failed downloading $url"
+		( fetch_cached "$url" "$(cache_file "$url")"; echo $? > "$rwdir/wl.$i.rc" ) &
+	done
+	wait
+	i=0
+	for url in $(sed 's/#.*//' $PERSISTENT_DIR/sources_whitelist.txt | grep http) ; do
+		i=$((i + 1))
+		if [ "$(cat "$rwdir/wl.$i.rc" 2>/dev/null)" = "1" ]; then
+			echo "[x] failed downloading $url"
+			continue
+		fi
+		cache_file "$url" >> "$rwdir/used_cache"
+		cat "$(cache_file "$url")" >> "$rwdir/remote_whitelist"
 	done
 	# if there is a remote whitelist, we clean it up
 	if [ -f "$rwdir/remote_whitelist" ]; then
@@ -412,6 +477,22 @@ adblock() {
 	fi
 	for i in $(sed 's/#.*//' $PERSISTENT_DIR/whitelist.txt); do echo "$i" ; done >> "$rwdir/tempwhitelist"
 	set +f
+	# drop cached lists that are no longer used
+	for f in "$CACHE_DIR"/*; do
+		[ -f "$f" ] && ! grep -qxF "$f" "$rwdir/used_cache" && rm -f "$f"
+	done
+	# nothing changed since the last build? then there is nothing to rebuild
+	build_sig=$( {
+		while read -r f; do cat "$f"; done < "$rwdir/used_cache"
+		cat "$PERSISTENT_DIR"/custom*.txt "$PERSISTENT_DIR/blacklist.txt" "$PERSISTENT_DIR/whitelist.txt" 2>/dev/null
+		echo "$versionCode"
+	} | cksum | cut -d' ' -f1,2 )
+	cp "$rwdir/source_stats" "$PERSISTENT_DIR/source_stats" 2>/dev/null
+	if [ "$build_sig" = "$(cat "$PERSISTENT_DIR/.build_sig" 2>/dev/null)" ] && [ "$(tail -n 1 "$target_hostsfile" 2>/dev/null)" = "# bindhosts v$versionCode" ]; then
+		echo "[+] hosts already up to date, nothing to rebuild"
+		rm -f "$rwdir/temphosts" "$rwdir/tempwhitelist" "$rwdir/remote_whitelist" "$rwdir/newhosts"
+		return
+	fi
 	# temphosts is already sanitized, sort uniq then grep out whitelist.txt from it
 	# no need to -x on grep, allow wildmatches! bindhosts/issue #112
 	sort -u "$rwdir/temphosts" | grep -Fvf "$rwdir/tempwhitelist" >> "$rwdir/newhosts"
@@ -419,7 +500,7 @@ adblock() {
 	echo "# bindhosts v$versionCode" >> "$rwdir/newhosts"
 	# cat and not mv, the target may be a bind mount source
 	cat "$rwdir/newhosts" > $target_hostsfile
-	cp "$rwdir/source_stats" "$PERSISTENT_DIR/source_stats" 2>/dev/null
+	echo "$build_sig" > "$PERSISTENT_DIR/.build_sig"
 }
 
 reset() {
