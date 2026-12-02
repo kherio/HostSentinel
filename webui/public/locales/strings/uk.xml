@@ -30,9 +30,9 @@
     <string name="control_panel_add_language">Додати мову</string>
     <string name="control_panel_get_tiles">Плитка швидких налаштувань</string>
     <string name="control_panel_installing">Встановлюється...</string>
-    <string name="control_panel_installed">Встановлено, будь ласка, активуйте права SU для програми bindhosts</string>
+    <string name="control_panel_installed">Встановлено, будь ласка, активуйте права SU для програми HostSentinel</string>
     <string name="control_panel_download_fail">Не вдалося завантажити, будь ласка, перевірте ваше з&apos;єднання з інтернетом</string>
-    <string name="control_panel_install_fail">Не вдалося встановити, будь ласка, встановіть вручну з /sdcard/Download/bindhosts-app</string>
+    <string name="control_panel_install_fail">Не вдалося встановити, будь ласка, встановіть вручну з /sdcard/Download/HostSentinel-app</string>
     <string name="control_panel_module_update">Оновлення модуля</string>
     <string name="control_panel_update_true">Оновлення модуля ввімкнено</string>
     <string name="control_panel_update_false">Оновлення модуля вимкнено</string>
@@ -107,7 +107,7 @@
     <string name="backup_restore_restore">Відновлення конфігурації</string>
     <string name="backup_restore_exported">Конфігурація збережена в %s</string>
     <string name="backup_restore_export_fail">Помилка експорту конфігурації</string>
-    <string name="backup_restore_invalid_config">Невірна конфігурація bindhosts</string>
+    <string name="backup_restore_invalid_config">Невірна конфігурація HostSentinel</string>
     <string name="backup_restore_restored">Конфігурація успішно відновлена</string>
     <string name="backup_restore_restore_fail">Помилка відновлення конфігурації</string>
 </resources>

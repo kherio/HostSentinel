@@ -12,7 +12,7 @@
 
 - 'Исключить модификации' + либо NeoZygisk, либо ReZygisk, либо ZygiskNext umount only
 - ЛИБО вы можете установить NoHello или Zygisk Assistant
-- Несмотря на то, что это не рекомендуется, вы все еще можете попробовать hosts_file_redirect kpm. [Туториал](https://github.com/bindhosts/bindhosts/issues/3)
+- Несмотря на то, что это не рекомендуется, вы все еще можете попробовать hosts_file_redirect kpm. [Туториал](https://github.com/kherio/HostSentinel/issues/3)
 - Если hosts_file_redirect не работает, установите [ZN-hostsredirect](https://github.com/aviraxp/ZN-hostsredirect/releases)
 
 ## KernelSU
@@ -50,7 +50,7 @@
 - Зачем это нужно?
   - Некоторые обнаружения рута теперь включают в себя проверку на модифицированный файл hosts.
 - Как я могу проверить на наличие обнаружений?
-  - Прочитайте [Как проверять на обнаружения](https://github.com/bindhosts/bindhosts/issues/4)
+  - Прочитайте [Как проверять на обнаружения](https://github.com/kherio/HostSentinel/issues/4)
 - Как перейти на bind mount в APatch?
   - Скачайте [последний релиз](https://github.com/bmax121/APatch/releases/latest)
 

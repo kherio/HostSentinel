@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/KernelSU-Modules/tools/main/schemas/module.schema.json
 schemaVersion: 1
-id: bindhosts
+id: HostSentinel
 name: HostSentinel
 summary: Systemless hosts for APatch, KernelSU and Magisk
 description: README.md
@@ -19,4 +19,4 @@ authors:
     url: https://github.com/kherio
 
 release:
-  assetPattern: "bindhosts*.zip"
+  assetPattern: "HostSentinel*.zip"

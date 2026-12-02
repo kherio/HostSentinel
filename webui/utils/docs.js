@@ -6,7 +6,7 @@ import { marked } from "marked";
 import DOMPurify from "dompurify";
 
 const main = "https://raw.githubusercontent.com";
-const repo = "bindhosts/bindhosts";
+const repo = "kherio/HostSentinel";
 const branch = "crowdin_docs";
 
 /**

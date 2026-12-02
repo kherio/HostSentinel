@@ -7,8 +7,8 @@
   1. Superuser
   2. Chrome
   3. Custom
-  4. disabilita moduli umount<br><img src="https://raw.githubusercontent.com/bindhosts/bindhosts/master/Documentation/screenshots/umount_chrome.png" 
-          onerror="this.onerror=null;this.src='https://gh.sevencdn.com/https://raw.githubusercontent.com/bindhosts/bindhosts/master/Documentation/screenshots/umount_chrome.png';"
+  4. disabilita moduli umount<br><img src="https://raw.githubusercontent.com/kherio/HostSentinel/master/Documentation/screenshots/umount_chrome.png" 
+          onerror="this.onerror=null;this.src='https://gh.sevencdn.com/https://raw.githubusercontent.com/kherio/HostSentinel/master/Documentation/screenshots/umount_chrome.png';"
           width="100%" alt="Disable umount modules screenshot">
 - Questo vale anche per altri browser web basati su Chrome e Chromium.
 - Problema comune con le impostazioni predefinite di KernelSU.

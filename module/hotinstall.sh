@@ -1,7 +1,7 @@
 #!/bin/sh
 PATH=/data/adb/ap/bin:/data/adb/ksu/bin:/data/adb/magisk:$PATH
-MODDIR="/data/adb/modules/bindhosts"
-PERSISTENT_DIR="/data/adb/bindhosts"
+MODDIR="/data/adb/modules/HostSentinel"
+PERSISTENT_DIR="/data/adb/HostSentinel"
 . $MODDIR/utils.sh
 
 sh "$MODDIR/post-fs-data.sh" > /dev/null 2>&1
@@ -19,6 +19,6 @@ esac
 
 sh "$MODDIR/service.sh" > /dev/null 2>&1
 
-echo "bindhosts: hot-install.sh done" >> /dev/kmsg
+echo "HostSentinel: hot-install.sh done" >> /dev/kmsg
 
 # EOF

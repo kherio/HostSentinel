@@ -1,6 +1,6 @@
 [English](README.md) | [Deutsch](README_de.md) | [Español](README_es-ES.md) | [Français](README_fr.md) | [Bahasa Indonesia](README_id.md) | [Italiano](README_it.md) | [Русский](README_ru.md) | [Türkçe](README_tr.md) | [简体中文](README_zh-CN.md)
 
-# bindhosts
+# HostSentinel
 
 适用于 APatch、KernelSU 和 Magisk 的 Systemless hosts
 
@@ -34,12 +34,12 @@
 
 ## 链接
 
-- 点击 [此处](https://github.com/bindhosts/bindhosts/releases) 下载 bindhosts
+- 点击 [此处](https://github.com/kherio/HostSentinel/releases) 下载 HostSentinel
 - 点击 [此处](Documentation/sources.md) 查看更多 hosts 规则源
-- 点击 [此处](Documentation/localize.md) 了解 bindhosts 的本地化流程
+- 点击 [此处](Documentation/localize.md) 了解 HostSentinel 的本地化流程
 
 ## 帮助与支持
 
-如果遇到问题请在 [这里](https://github.com/bindhosts/bindhosts/issues) 提交你的 issues
+如果遇到问题请在 [这里](https://github.com/kherio/HostSentinel/issues) 提交你的 issues
 
-我们始终欢迎你们来提交 [请求](https://github.com/bindhosts/bindhosts/pulls)
+我们始终欢迎你们来提交 [请求](https://github.com/kherio/HostSentinel/pulls)

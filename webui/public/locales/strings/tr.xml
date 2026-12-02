@@ -34,9 +34,9 @@
     <string name="control_panel_add_language">Bir Dil Ekle</string>
     <string name="control_panel_get_tiles">Hızlı Ayarlar (QS) Kutucuğu Ekle/Al</string>
     <string name="control_panel_installing">Yükleniyor...</string>
-    <string name="control_panel_installed">Yüklendi, lütfen bindhosts uygulaması için SU yetkisi verin</string>
+    <string name="control_panel_installed">Yüklendi, lütfen HostSentinel uygulaması için SU yetkisi verin</string>
     <string name="control_panel_download_fail">İndirme başarısız oldu, lütfen internet bağlantınızı kontrol edin</string>
-    <string name="control_panel_install_fail">Kurulum başarısız oldu, lütfen /sdcard/Download/bindhosts-app adresinden manuel olarak kurulum yapın</string>
+    <string name="control_panel_install_fail">Kurulum başarısız oldu, lütfen /sdcard/Download/HostSentinel-app adresinden manuel olarak kurulum yapın</string>
     <string name="control_panel_module_update">Modül Güncellemesi</string>
     <string name="control_panel_update_true">Modül güncellemesi etkinleştirildi</string>
     <string name="control_panel_update_false">Modül güncellemesi devre dışı bırakıldı</string>
@@ -120,7 +120,7 @@
     <string name="backup_restore_restore">Yapılandırmayı geri yükle</string>
     <string name="backup_restore_exported">Yapılandırma şuraya kaydedildi %s</string>
     <string name="backup_restore_export_fail">Yapılandırma dışa aktarılamadı</string>
-    <string name="backup_restore_invalid_config">Geçersiz bindhosts yapılandırması</string>
+    <string name="backup_restore_invalid_config">Geçersiz HostSentinel yapılandırması</string>
     <string name="backup_restore_restored">Yapılandırma başarıyla geri yüklendi</string>
     <string name="backup_restore_restore_fail">Yapılandırma geri yüklenemedi</string>
 </resources>

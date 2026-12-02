@@ -34,9 +34,9 @@
     <string name="control_panel_add_language">Añadir un idioma</string>
     <string name="control_panel_get_tiles">Obtener tile QS (mosaico)</string>
     <string name="control_panel_installing">Instalando...</string>
-    <string name="control_panel_installed">Instalado, por favor habilita los privilegios SU para la app bindhosts</string>
+    <string name="control_panel_installed">Instalado, por favor habilita los privilegios SU para la app HostSentinel</string>
     <string name="control_panel_download_fail">No se pudo descargar, revisa tu conexión a internet</string>
-    <string name="control_panel_install_fail">No se pudo instalar, por favor instala manualmente desde /sdcard/Download/bindhosts-app</string>
+    <string name="control_panel_install_fail">No se pudo instalar, por favor instala manualmente desde /sdcard/Download/HostSentinel-app</string>
     <string name="control_panel_module_update">Actualización del módulo</string>
     <string name="control_panel_update_true">Actualización del módulo activada</string>
     <string name="control_panel_update_false">Actualización del módulo desactivada</string>
@@ -120,7 +120,7 @@
     <string name="backup_restore_restore">Restaurar configuración</string>
     <string name="backup_restore_exported">Configuración guardada en %s</string>
     <string name="backup_restore_export_fail">Error al exportar la configuración</string>
-    <string name="backup_restore_invalid_config">Configuración de bindhosts no válida</string>
+    <string name="backup_restore_invalid_config">Configuración de HostSentinel no válida</string>
     <string name="backup_restore_restored">Configuración restaurada con éxito</string>
     <string name="backup_restore_restore_fail">Error al restaurar la configuración</string>
     <string name="status_state_active">Protección activa</string>
@@ -171,4 +171,10 @@
     <string name="hosts_copied">Copiado</string>
     <string name="hosts_domains">%s dominios</string>
     <string name="hosts_source_failed">Falló la descarga</string>
+    <string name="hosts_filter_all">Todo</string>
+    <string name="hosts_filter_sources">Fuentes</string>
+    <string name="hosts_filter_allow">Permitidos</string>
+    <string name="hosts_filter_block">Bloqueados</string>
+    <string name="hosts_filter_rules">Reglas</string>
+    <string name="hosts_empty">Aún no hay nada. Pulsa + para añadir una entrada.</string>
 </resources>

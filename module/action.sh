@@ -1,20 +1,20 @@
 #!/bin/sh
 PATH=/data/adb/ap/bin:/data/adb/ksu/bin:/data/adb/magisk:$PATH
-MODDIR="/data/adb/modules/bindhosts"
-PERSISTENT_DIR="/data/adb/bindhosts"
+MODDIR="/data/adb/modules/HostSentinel"
+PERSISTENT_DIR="/data/adb/HostSentinel"
 . $MODDIR/mode.sh
 
 magisk_webui_redirect=1
 
 # action.sh
-# a wrapper for bindhosts.sh
+# a wrapper for HostSentinel.sh
 
 # functions
-bindhosts_sh() {
+HostSentinel_sh() {
 	# grab start time
 	start_time=$(date +%s)
-	# call bindhosts.sh
-	sh $MODDIR/bindhosts.sh --action
+	# call HostSentinel.sh
+	sh $MODDIR/HostSentinel.sh --action
 	# print exec time
 	echo "[+] execution time: $(( $(date +%s) - start_time ))s"
 	# 2s sleep on APatch on KernelSU
@@ -38,7 +38,7 @@ if [ "$( date +"%d%m" )" = "0104" ]; then
 fi
 
 # read webui setting here
-# echo "magisk_webui_redirect=0" > /data/adb/bindhosts/webui_setting.sh
+# echo "magisk_webui_redirect=0" > /data/adb/HostSentinel/webui_setting.sh
 [ -f $PERSISTENT_DIR/webui_setting.sh ] && . $PERSISTENT_DIR/webui_setting.sh
 
 # detect magisk environment here
@@ -47,15 +47,15 @@ if [ -z "$MMRL" ] && [ ! -z "$MAGISKTMP" ] && [ $magisk_webui_redirect = 1 ] ; t
 	# courtesy of kow
 	pm path io.github.a13e300.ksuwebui > /dev/null 2>&1 && {
 		echo "- Launching WebUI in KSUWebUIStandalone..."
-		am start -n "io.github.a13e300.ksuwebui/.WebUIActivity" -e id "bindhosts"
+		am start -n "io.github.a13e300.ksuwebui/.WebUIActivity" -e id "HostSentinel"
 		exit 0
 	}
 	pm path com.dergoogler.mmrl.wx > /dev/null 2>&1 && {
 		echo "- Launching WebUI in WebUI X..."
-		am start -n "com.dergoogler.mmrl.wx/.ui.activity.webui.WebUIActivity" -e MOD_ID "bindhosts"
+		am start -n "com.dergoogler.mmrl.wx/.ui.activity.webui.WebUIActivity" -e MOD_ID "HostSentinel"
 		exit 0
 	}
 fi
-bindhosts_sh
+HostSentinel_sh
 
 # EOF

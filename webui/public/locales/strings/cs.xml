@@ -30,9 +30,9 @@
     <string name="control_panel_add_language">Přidat jazyk</string>
     <string name="control_panel_get_tiles">Získat dlaždicu RQ</string>
     <string name="control_panel_installing">Instalace...</string>
-    <string name="control_panel_installed">Nainstalováno, prosím povolte SU privilegium pro aplikaci bindhosts</string>
+    <string name="control_panel_installed">Nainstalováno, prosím povolte SU privilegium pro aplikaci HostSentinel</string>
     <string name="control_panel_download_fail">Stahování selhalo, prosím zkontrolujte své internetové připojení</string>
-    <string name="control_panel_install_fail">Instalace selhala, prosím nainstalujte ručně z /sdcard/Download/bindhosts-app</string>
+    <string name="control_panel_install_fail">Instalace selhala, prosím nainstalujte ručně z /sdcard/Download/HostSentinel-app</string>
     <string name="control_panel_module_update">Aktualizace modulu</string>
     <string name="control_panel_update_true">Aktualizace modulu povolena</string>
     <string name="control_panel_update_false">Aktualizace modulu zakázána</string>
@@ -105,7 +105,7 @@
     <string name="backup_restore_restore">Obnovit konfiguraci</string>
     <string name="backup_restore_exported">Konfigurace uložena do %s</string>
     <string name="backup_restore_export_fail">Chyba při exportu konfigurace</string>
-    <string name="backup_restore_invalid_config">Neplatná konfigurace bindhosts</string>
+    <string name="backup_restore_invalid_config">Neplatná konfigurace HostSentinel</string>
     <string name="backup_restore_restored">Konfigurace úspěšně obnovena</string>
     <string name="backup_restore_restore_fail">Chyba při obnově konfigurace</string>
 </resources>

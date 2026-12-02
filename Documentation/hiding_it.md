@@ -12,7 +12,7 @@ APatch Legacy è sconsigliato a causa di potenziali problemi. Tuttavia, puoi pro
 
 - escludere le modifiche più NeoZygisk, ReZygisk OR ZygiskNext's solo umount
 - O puoi installare NoHello o Zygisk Assistant
-- sebbene questa soluzione non sia più consigliata, puoi comunque provare a utilizzare hosts_file_redirect kpm. [Tutorial](https://github.com/bindhosts/bindhosts/issues/3)
+- sebbene questa soluzione non sia più consigliata, puoi comunque provare a utilizzare hosts_file_redirect kpm. [Tutorial](https://github.com/kherio/HostSentinel/issues/3)
 - se hosts_file_redirect fallisce, installare [ZN-hostsredirect](https://github.com/aviraxp/ZN-hostsredirect/releases)
 
 ## KernelSU
@@ -50,7 +50,7 @@ Nascondersi in Magisk (e cloni, Alpha e Kitsune) dovrebbe funzionare così com'�
 - Perché è necessario?
   - Alcune rilevazioni root ora includono e verificano la presenza di file hosts modificati.
 - Come posso verificare la presenza di rilevamenti?
-  - Leggi [come verificare i rilevamenti](https://github.com/bindhosts/bindhosts/issues/4)
+  - Leggi [come verificare i rilevamenti](https://github.com/kherio/HostSentinel/issues/4)
 - Come faccio a passare a bind mount su APatch?
   - ottieni [ultima versione](https://github.com/bmax121/APatch/releases/latest)
 

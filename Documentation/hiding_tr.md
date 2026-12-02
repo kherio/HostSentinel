@@ -12,7 +12,7 @@ Eski APatch kullanımı, olası sorunlar nedeniyle önerilmez. Ancak şu adımla
 
 - modifikasyonları ve ayrıca NeoZygisk, ReZygisk VEYA ZygiskNext'in "yalnızca bağlantı kesme" özelliğini hariç tutun
 - YA DA NoHello veya Zygisk Assistant yükleyebilirsiniz
-- Artık önerilmesede, hosts_file_redirect kpm kullanmayı deneyebilirsiniz. [Rehber](https://github.com/bindhosts/bindhosts/issues/3)
+- Artık önerilmesede, hosts_file_redirect kpm kullanmayı deneyebilirsiniz. [Rehber](https://github.com/kherio/HostSentinel/issues/3)
 - Eğer hosts_file_redirect başarısız olursa, [ZN-hostsredirect](https://github.com/aviraxp/ZN-hostsredirect/releases) kurun.
 
 ## KernelSU
@@ -50,7 +50,7 @@ Magisk'te (ve klonlarında: Alpha, Kitsune) gizleme olduğu gibi çalışır.
 - Bu neden gerekli?
   - Bazı root tespitleri artık hosts dosyasının değiştirilip değiştirilmediğini kontrol ediyor.
 - Tespitleri nasıl kontrol ederim?
-  - [Tespit kontrolü nasıl yapılır](https://github.com/bindhosts/bindhosts/issues/4)'ı okuyun.
+  - [Tespit kontrolü nasıl yapılır](https://github.com/kherio/HostSentinel/issues/4)'ı okuyun.
 - APatch'te bind mount'a nasıl geçerim?
   - [son sürümü](https://github.com/bmax121/APatch/releases/latest) edinin
 

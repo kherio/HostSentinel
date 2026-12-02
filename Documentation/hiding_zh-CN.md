@@ -12,7 +12,7 @@
 
 - 排除修改并且安装 NeoZygisk 或者 ReZygisk 或者 ZygiskNext 并开启仅还原挂载
 - 或者使用 [NoHello](https://github.com/MhmRdd/NoHello) / [Zygisk Assistant](https://github.com/snake-4/Zygisk-Assistant)
-- 虽然不再推荐，仍可尝试使用 hosts_file_redirect kpm [使用教程](https://github.com/bindhosts/bindhosts/issues/3)
+- 虽然不再推荐，仍可尝试使用 hosts_file_redirect kpm [使用教程](https://github.com/kherio/HostSentinel/issues/3)
 - 若 hosts_file_redirect 失败，请安装 [ZN-hostsredirect](https://github.com/aviraxp/ZN-hostsredirect/releases)
 
 ## KernelSU
@@ -50,7 +50,7 @@
 - 为什么要隐藏对 hosts 文件的修改?
   - 一些 root 检测手段会检测 hosts 文件是否被修改。
 - 我该如何检查该检测点?
-  - 阅读 [如何检查检测点](https://github.com/bindhosts/bindhosts/issues/4)
+  - 阅读 [如何检查检测点](https://github.com/kherio/HostSentinel/issues/4)
 - 我该如何迁移 APatch 至 bind mount?
   - 获取[最新版本](https://github.com/bmax121/APatch/releases/latest)
 

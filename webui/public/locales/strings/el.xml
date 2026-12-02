@@ -34,9 +34,9 @@
     <string name="control_panel_add_language">Προσθήκη Γλώσσας</string>
     <string name="control_panel_get_tiles">Απόκτηση QS Tile</string>
     <string name="control_panel_installing">Εγκατάσταση...</string>
-    <string name="control_panel_installed">Εγκατεστημένο, ενεργοποιήστε το δικαίωμα SU για την εφαρμογή bindhosts</string>
+    <string name="control_panel_installed">Εγκατεστημένο, ενεργοποιήστε το δικαίωμα SU για την εφαρμογή HostSentinel</string>
     <string name="control_panel_download_fail">Η λήψη απέτυχε, ελέγξτε τη σύνδεσή σας στο διαδίκτυο</string>
-    <string name="control_panel_install_fail">Η εγκατάσταση απέτυχε, εγκαταστήστε χειροκίνητα από /sdcard/Download/bindhosts-app</string>
+    <string name="control_panel_install_fail">Η εγκατάσταση απέτυχε, εγκαταστήστε χειροκίνητα από /sdcard/Download/HostSentinel-app</string>
     <string name="control_panel_module_update">Ενημέρωση Ενότητας</string>
     <string name="control_panel_update_true">Ενεργοποιήθηκε η ενημέρωση της ενότητας</string>
     <string name="control_panel_update_false">Η ενημέρωση της ενότητας είναι απενεργοποιημένη</string>
@@ -120,7 +120,7 @@
     <string name="backup_restore_restore">Επαναφορά ρυθμίσεων</string>
     <string name="backup_restore_exported">Οι ρυθμίσεις αποθηκεύτηκαν σε %s</string>
     <string name="backup_restore_export_fail">Αποτυχία εξαγωγής ρυθμίσεων</string>
-    <string name="backup_restore_invalid_config">Μη έγκυρη ρύθμιση bindhosts</string>
+    <string name="backup_restore_invalid_config">Μη έγκυρη ρύθμιση HostSentinel</string>
     <string name="backup_restore_restored">Οι ρυθμίσεις επαναφέρθηκαν με επιτυχία</string>
     <string name="backup_restore_restore_fail">Αποτυχία επαναφοράς ρυθμίσεων</string>
 </resources>

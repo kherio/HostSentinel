@@ -8,6 +8,14 @@
             <md-icon><svg xmlns="http://www.w3.org/2000/svg" height="22px" viewBox="0 -960 960 960" width="22px"><path d="M417-417H166v-126h251v-251h126v251h251v126H543v251H417v-251Z"/></svg></md-icon>
         </md-filled-icon-button>
     </div>
+    <div class="hosts-chips" id="hosts-chips">
+        <button type="button" class="chip active" data-filter="all"><span data-i18n="hosts_filter_all"></span></button>
+        <button type="button" class="chip" data-filter="sources"><span data-i18n="hosts_filter_sources"></span></button>
+        <button type="button" class="chip" data-filter="allow"><span data-i18n="hosts_filter_allow"></span></button>
+        <button type="button" class="chip" data-filter="block"><span data-i18n="hosts_filter_block"></span></button>
+        <button type="button" class="chip" data-filter="rules"><span data-i18n="hosts_filter_rules"></span></button>
+    </div>
+    <div class="hosts-empty" id="hosts-empty" data-i18n="hosts_empty" hidden></div>
     <!-- Source box -->
     <div class="box translucent">
         <div class="box-header">

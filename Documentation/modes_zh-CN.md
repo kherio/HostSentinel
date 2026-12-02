@@ -1,6 +1,6 @@
-# bindhosts 工作模式
+# HostSentinel 工作模式
 - 这些是目前已定义的工作模式，支持自动检测或手动切换
-- 你可以通过访问 [开发者选项](https://github.com/bindhosts/bindhosts/issues/10#issue-2703531116) 切换工作模式。
+- 你可以通过访问 [开发者选项](https://github.com/kherio/HostSentinel/issues/10#issue-2703531116) 切换工作模式。
 
 #### 术语表
  - magic mount - 主要用于Magisk的挂载方式
@@ -36,7 +36,7 @@
 ---
 
 ## mode=2
-### plain bindhosts
+### plain HostSentinel
 - mount --bind
 - **兼容性最好**
 - 实际上在所有的管理器均能工作，但并未真正可用
@@ -52,7 +52,7 @@
 - 内核中对 /system/etc/hosts 进行重定向 (uid 0)
 - 仅 APatch 可用，需要 hosts_file_redirect KPM  
   - [hosts_file_redirect](https://github.com/AndroidPatch/kpm/blob/main/src/hosts_file_redirect/)  
-  - [操作指引](https://github.com/bindhosts/bindhosts/issues/3)
+  - [操作指引](https://github.com/kherio/HostSentinel/issues/3)
 - 似乎在所有设置下不起作用，需要碰运气
 - 与 Adaway 不兼容
 - 隐藏: 如果能正常工作，是个不错的方法

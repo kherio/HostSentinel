@@ -30,9 +30,9 @@
     <string name="control_panel_add_language">Füge eine Sprache hinzu</string>
     <string name="control_panel_get_tiles">QS-Kachel abrufen</string>
     <string name="control_panel_installing">Installiere...</string>
-    <string name="control_panel_installed">Installiert, bitte aktivieren Sie die SU-Berechtigung für die bindhosts-Anwendung</string>
+    <string name="control_panel_installed">Installiert, bitte aktivieren Sie die SU-Berechtigung für die HostSentinel-Anwendung</string>
     <string name="control_panel_download_fail">Download fehlgeschlagen, bitte überprüfen Sie Ihre Internetverbindung</string>
-    <string name="control_panel_install_fail">Installationsfehler, bitte installieren Sie manuell aus /sdcard/Download/bindhosts-app</string>
+    <string name="control_panel_install_fail">Installationsfehler, bitte installieren Sie manuell aus /sdcard/Download/HostSentinel-app</string>
     <string name="control_panel_module_update">Das Modul aktualisieren</string>
     <string name="control_panel_update_true">Modulaktualisierung aktiviert</string>
     <string name="control_panel_update_false">Modulaktualisierung deaktiviert</string>
@@ -108,7 +108,7 @@
     <string name="backup_restore_restore">Konfiguration wiederherstellen</string>
     <string name="backup_restore_exported">Konfiguration gespeichert in %s</string>
     <string name="backup_restore_export_fail">Fehler beim Exportieren der Konfiguration</string>
-    <string name="backup_restore_invalid_config">Ungültige Bindhosts-Konfiguration</string>
+    <string name="backup_restore_invalid_config">Ungültige HostSentinel-Konfiguration</string>
     <string name="backup_restore_restored">Konfiguration erfolgreich wiederhergestellt</string>
     <string name="backup_restore_restore_fail">Fehler beim Wiederherstellen der Konfiguration</string>
 </resources>

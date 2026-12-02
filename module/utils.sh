@@ -12,7 +12,7 @@ hosts_set_perm() {
 disable_hosts_modules() {
 	for module in /data/adb/modules/*; do
 	id=$(basename "$module")
-		if [ "$id" != "bindhosts" ] && [ -f "$module/system/etc/hosts" ] && [ ! -f "$module/disable" ]; then
+		if [ "$id" != "HostSentinel" ] && [ -f "$module/system/etc/hosts" ] && [ ! -f "$module/disable" ]; then
 			# verbose on stdout
 			[ "$disable_hosts_modules_verbose" = 1 ]  && { 
 				echo "[!] Conflicting module found!"
@@ -20,7 +20,7 @@ disable_hosts_modules() {
 			}
 			# verbose on dmesg
 			[ "$disable_hosts_modules_verbose" = 2 ]  && { 
-				echo "bindhosts/utils: disable_hosts_modules: conflicting module named $id found! disabling." >> /dev/kmsg
+				echo "HostSentinel/utils: disable_hosts_modules: conflicting module named $id found! disabling." >> /dev/kmsg
 			}
 			touch "$module/disable"
 		fi
@@ -32,7 +32,7 @@ disable_hosts_modules() {
 ensure_crond() {
 	[ -d "$PERSISTENT_DIR/crontabs" ] || mkdir -p "$PERSISTENT_DIR/crontabs"
 	for i in $(busybox pidof busybox); do
-		grep -q "bindhosts/crontabs" "/proc/$i/cmdline" > /dev/null 2>&1 && return 0
+		grep -q "HostSentinel/crontabs" "/proc/$i/cmdline" > /dev/null 2>&1 && return 0
 	done
 	busybox crond -bc "$PERSISTENT_DIR/crontabs" -L /dev/null
 }

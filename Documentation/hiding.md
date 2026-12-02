@@ -12,7 +12,7 @@ Legacy APatch is discouraged due to potential issues. However, you can try the f
 
 - exclude modifications plus either NeoZygisk, ReZygisk OR ZygiskNext's umount only
 - OR you can install either NoHello or Zygisk Assistant
-- while this is not recommended anymore, you can still try to use hosts_file_redirect kpm. [Tutorial](https://github.com/bindhosts/bindhosts/issues/3)
+- while this is not recommended anymore, you can still try to use hosts_file_redirect kpm. [Tutorial](https://github.com/kherio/HostSentinel/issues/3)
 - if hosts_file_redirect fails, install [ZN-hostsredirect](https://github.com/aviraxp/ZN-hostsredirect/releases)
 
 ## KernelSU
@@ -50,7 +50,7 @@ Hiding in Magisk (and clones, Alpha, Kitsune) should just work as is.
 - Why is this needed?
   - some root detections now includes and check for modified hosts file.
 - How do I check for detections?
-  - Read [how to check for detections](https://github.com/bindhosts/bindhosts/issues/4)
+  - Read [how to check for detections](https://github.com/kherio/HostSentinel/issues/4)
 - How do I move to bind mount on APatch?
   - get [latest release](https://github.com/bmax121/APatch/releases/latest)
 

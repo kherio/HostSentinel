@@ -91,7 +91,7 @@ function renderStatus(desc) {
  */
 async function updateLastModified() {
     const target = document.getElementById('stat-updated');
-    const result = await exec(`sh ${moduleDirectory}/bindhosts.sh --hosts-epoch`);
+    const result = await exec(`sh ${moduleDirectory}/HostSentinel.sh --hosts-epoch`);
     const epoch = Number(result.stdout.trim());
     if (result.errno !== 0 || !epoch) {
         target.textContent = getString('status_never');
@@ -114,7 +114,7 @@ async function refreshAutoUpdate() {
     const row = document.getElementById('auto-row');
     if (['disabled', 'adaway'].includes(currentState)) { row.style.display = 'none'; return; }
     row.style.display = '';
-    const r = await exec(`grep bindhosts.sh ${basePath}/crontabs/root`);
+    const r = await exec(`grep HostSentinel.sh ${basePath}/crontabs/root`);
     const line = r.errno === 0 ? r.stdout.split('\n')[0].trim() : '';
     sw.selected = !!line;
     if (!line) { info.textContent = getString('auto_update_off'); return; }
@@ -133,7 +133,7 @@ async function refreshAutoUpdate() {
 function setupAutoUpdate() {
     const sw = document.getElementById('auto-switch');
     sw.addEventListener('change', async () => {
-        const r = await exec(`sh ${moduleDirectory}/bindhosts.sh --${sw.selected ? 'enable' : 'disable'}-cron`);
+        const r = await exec(`sh ${moduleDirectory}/HostSentinel.sh --${sw.selected ? 'enable' : 'disable'}-cron`);
         if (r.errno !== 0) showPrompt(getString('run_failed'), false);
         refreshAutoUpdate();
     });
@@ -419,7 +419,7 @@ function loadMoreHosts(callback) {
  */
 async function handleRemove(event, domains) {
     const hostList = document.querySelector('.host-list-item');
-    const result = await exec(`sh ${moduleDirectory}/bindhosts.sh --whitelist ${domains.map(shQuote).join(' ')}`);
+    const result = await exec(`sh ${moduleDirectory}/HostSentinel.sh --whitelist ${domains.map(shQuote).join(' ')}`);
     if (result.errno === 0) {
         // Find and remove the element directly
         const hostItem = event.target.closest('.host-list-row');
@@ -447,7 +447,7 @@ function offerBlock(query, hostList) {
     const btn = document.createElement('md-filled-button');
     btn.textContent = getString('action_block', query);
     btn.onclick = async () => {
-        const result = await exec(`sh ${moduleDirectory}/bindhosts.sh --blacklist ${shQuote(query)}`);
+        const result = await exec(`sh ${moduleDirectory}/HostSentinel.sh --blacklist ${shQuote(query)}`);
         if (result.errno === 0) {
             showPrompt(getString('query_block_prompt', query));
             document.getElementById('query-input').value = '';

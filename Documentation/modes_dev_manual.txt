@@ -20,7 +20,7 @@ mode=1
      hiding, best in its class as susfs handles the unmount
      
 mode=2
-    plain bindhosts, mount --bind
+    plain HostSentinel, mount --bind
        actually works on all managers but not really preferrable as it leaks a global mount
     Adaway compatible
     This is selected when APatch is on OverlayFS mdoe as that offers better compatibility
@@ -49,7 +49,7 @@ mode=5
        Requires susfs-patched kernel and userspace tool
        No way to do heuristics? (citation needed) and author discourages its usage
        opt-in only due to lack of heuristic if krenel has it
-         echo "mode=5" > /data/adb/bindhosts/mode_override.sh
+         echo "mode=5" > /data/adb/HostSentinel/mode_override.sh
        Requires susfs 1.5.1 or later
      Adaway compatible
      hiding, real good as theres no mount at all
@@ -63,7 +63,7 @@ mode=6
         https://github.com/rifsxd/KernelSU-Next/commit/9f30b48e559fb5ddfd088c933af147714841d673
       WARNING: conflicts with susfs, you dont need this if you can implement susfs
       opt-in only (plain ksu) due to lack of heuristic if krenel has it
-        echo "mode=6" > /data/adb/bindhosts/mode_override.sh
+        echo "mode=6" > /data/adb/HostSentinel/mode_override.sh
       Adaway compatible
       hiding, best in its class as long as path_umount is available
 
@@ -73,7 +73,7 @@ mode=7
       requires overlayfs
       ALL Managers
       opt-in only due to high susceptability to detections
-        echo "mode=7" > /data/adb/bindhosts/mode_override.sh
+        echo "mode=7" > /data/adb/HostSentinel/mode_override.sh
       Adaway compatible
       hiding: essentially no hiding, needs assistance
 
@@ -82,7 +82,7 @@ mode=8
       susfs-assisted generic overlayfs
       KernelSU only
       Requires susfs-patched kernel and userspace tool
-        echo "mode=8" > /data/adb/bindhosts/mode_override.sh
+        echo "mode=8" > /data/adb/HostSentinel/mode_override.sh
       Adaway compatible
       hiding: good but ksu_susfs_bind is easier
 

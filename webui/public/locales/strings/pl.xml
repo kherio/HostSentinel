@@ -34,9 +34,9 @@
     <string name="control_panel_add_language">Dodaj język</string>
     <string name="control_panel_get_tiles">Dodaj kafelek</string>
     <string name="control_panel_installing">Instalowanie...</string>
-    <string name="control_panel_installed">Zainstalowano, włącz uprawnienie roota dla aplikacji bindhosts</string>
+    <string name="control_panel_installed">Zainstalowano, włącz uprawnienie roota dla aplikacji HostSentinel</string>
     <string name="control_panel_download_fail">Nie udało się pobrać, sprawdź połączenie internetowe</string>
-    <string name="control_panel_install_fail">Nie udało się zainstalować, zainstaluj ręcznie z /sdcard/Download/bindhosts-app</string>
+    <string name="control_panel_install_fail">Nie udało się zainstalować, zainstaluj ręcznie z /sdcard/Download/HostSentinel-app</string>
     <string name="control_panel_module_update">Aktualizacja modułu</string>
     <string name="control_panel_update_true">Aktualizacja modułu włączona</string>
     <string name="control_panel_update_false">Aktualizacja modułu wyłączona</string>
@@ -120,7 +120,7 @@
     <string name="backup_restore_restore">Przywróć konfigurację</string>
     <string name="backup_restore_exported">Konfiguracja zapisana w</string>
     <string name="backup_restore_export_fail">Nie udało się wyeksportować konfiguracji</string>
-    <string name="backup_restore_invalid_config">Nieprawidłowa konfiguracja bindhosts</string>
+    <string name="backup_restore_invalid_config">Nieprawidłowa konfiguracja HostSentinel</string>
     <string name="backup_restore_restored">Konfiguracja została pomyślnie przywrócona</string>
     <string name="backup_restore_restore_fail">Nie udało się przywrócić konfiguracji</string>
 </resources>

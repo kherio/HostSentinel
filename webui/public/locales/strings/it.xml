@@ -34,9 +34,9 @@
     <string name="control_panel_add_language">Aggiungi una Lingua</string>
     <string name="control_panel_get_tiles">Ottieni QS Tile</string>
     <string name="control_panel_installing">Installazione...</string>
-    <string name="control_panel_installed">Installato, abilitare il privilegio SU per l&apos;app bindhosts</string>
+    <string name="control_panel_installed">Installato, abilitare il privilegio SU per l&apos;app HostSentinel</string>
     <string name="control_panel_download_fail">Impossibile scaricare, controlla la tua connessione Internet</string>
-    <string name="control_panel_install_fail">Impossibile installare, installare manualmente da /sdcard/Download/bindhosts-app</string>
+    <string name="control_panel_install_fail">Impossibile installare, installare manualmente da /sdcard/Download/HostSentinel-app</string>
     <string name="control_panel_module_update">Aggiornamento Modulo</string>
     <string name="control_panel_update_true">Aggiornamento modulo abilitato</string>
     <string name="control_panel_update_false">Aggiornamento modulo disattivato</string>
@@ -120,7 +120,7 @@
     <string name="backup_restore_restore">Ripristina configurazione</string>
     <string name="backup_restore_exported">Configurazione salvata in %s</string>
     <string name="backup_restore_export_fail">Errore durante l&apos;esportazione della configurazione</string>
-    <string name="backup_restore_invalid_config">Configurazione bindhosts non valida</string>
+    <string name="backup_restore_invalid_config">Configurazione HostSentinel non valida</string>
     <string name="backup_restore_restored">Configurazione ripristinata con successo</string>
     <string name="backup_restore_restore_fail">Errore durante il ripristino della configurazione</string>
 </resources>

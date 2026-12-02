@@ -12,7 +12,7 @@ APatch Legacy no se recomienda debido a problemas potenciales. Sin embargo, pued
 
 - excluir modificaciones más NeoZygisk, ReZygisk O ZygiskNext's umount
 - O puede instalar [NoHello](https://github.com/MhmRdd/NoHello) o [Zygisk Assistant](https://github.com/snake-4/Zygisk-Assistant)
-- Mientras que esto ya no se recomienda, todavía puede intentar usar hosts_file_redirect kpm. [Tutorial](https://github.com/bindhosts/bindhosts/issues/3)
+- Mientras que esto ya no se recomienda, todavía puede intentar usar hosts_file_redirect kpm. [Tutorial](https://github.com/kherio/HostSentinel/issues/3)
 - si hosts_file_redirect falla, instala [ZN-hostsredirect](https://github.com/aviraxp/ZN-hostsredirect/releases)
 
 ## KernelSU
@@ -50,7 +50,7 @@ Ocultar en Magisk (y clones, Alpha, Kitsune) debe funcionar como es.
 - ¿Por qué se necesita esto?
   - Algunas detecciones de root ahora incluyen y comprueban si se ha modificado el archivo de hosts.
 - ¿Cómo puedo comprobar si hay detecciones?
-  - Lee [cómo comprobar si hay detecciones](https://github.com/bindhosts/bindhosts/issues/4)
+  - Lee [cómo comprobar si hay detecciones](https://github.com/kherio/HostSentinel/issues/4)
 - ¿Cómo puedo hago para enlazar el montaje en APatch?
   - Obten la [última versión](https://github.com/bmax121/APatch/releases/latest)
 

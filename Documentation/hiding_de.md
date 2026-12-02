@@ -12,7 +12,7 @@ Von Legacy APatch wird wegen möglicher Probleme abgeraten. Du kannst jedoch fol
 
 - Änderungen ausschließen + [ZygiskNext]aktivieren (https://github.com/Dr-TSNG/ZygiskNext)'s Durchsetzungsverweigerungsliste
 - obwohl dies nicht mehr empfohlen wird, kannst du trotzdem versuchen, hosts_file_redirect kpm zu verwenden.
-- obwohl dies nicht mehr empfohlen wird, kannst du trotzdem versuchen, hosts_file_redirect kpm zu verwenden. [Anleitung](https://github.com/bindhosts/bindhosts/issues/3)
+- obwohl dies nicht mehr empfohlen wird, kannst du trotzdem versuchen, hosts_file_redirect kpm zu verwenden. [Anleitung](https://github.com/kherio/HostSentinel/issues/3)
 - wenn hosts_file_redirect fehlschlägt, installiere [ZN-hostsredirect](https://github.com/aviraxp/ZN-hostsredirect/releases)
 
 ## KernelSU
@@ -49,7 +49,7 @@ Das Verstecken in Magisk (und Klone, Alpha, Kitsune) sollte genauso funktioniere
 - Warum ist das notwendig?
   - einige Root-Erkennungen prüfen nun auf modifizierte Hosts-Datei.
 - Wie kann ich nach Erkennungen suchen?
-  - Lies [wie man nach Erkennungen sucht](https://github.com/bindhosts/bindhosts/issues/4)
+  - Lies [wie man nach Erkennungen sucht](https://github.com/kherio/HostSentinel/issues/4)
 - Wie kann ich zu „bind mount” auf APatch wechseln?
   - CI-Builds erhältst du [hier](https://nightly.link/bmax121/APatch/workflows/build/main/APatch)
 

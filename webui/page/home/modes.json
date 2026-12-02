@@ -9,7 +9,7 @@
     },
     {
         "value": "2",
-        "description": "plain bindhosts"
+        "description": "plain HostSentinel"
     },
     {
         "value": "3",

@@ -1,7 +1,7 @@
-# Tryby działania bindhosts
+# Tryby działania HostSentinel
 
 - Poniżej opisano obecnie zdefiniowane tryby działania, które są wykrywane automatycznie lub dostępne po ręcznym włączeniu
-- Tryb działania można zmienić za pomocą [opcji deweloperskiej](https://github.com/bindhosts/bindhosts/issues/10#issue-2703531116).
+- Tryb działania można zmienić za pomocą [opcji deweloperskiej](https://github.com/kherio/HostSentinel/issues/10#issue-2703531116).
 
 #### Słownik pojęć
 
@@ -43,7 +43,7 @@
 
 ## mode=2
 
-### zwykły bindhosts
+### zwykły HostSentinel
 
 - mount --bind
 - **Najwyższa zgodność**
@@ -63,7 +63,7 @@
 - przekierowanie /system/etc/hosts w jądrze dla UID 0
 - Tylko APatch; wymaga modułu KPM hosts_file_redirect
   - [hosts_file_redirect](https://github.com/AndroidPatch/kpm/blob/main/src/hosts_file_redirect/)
-  - [Instrukcja](https://github.com/bindhosts/bindhosts/issues/3)
+  - [Instrukcja](https://github.com/kherio/HostSentinel/issues/3)
 - NIE działa we wszystkich konfiguracjach; skuteczność jest nieprzewidywalna
 - Brak zgodności z AdAway
 - Ukrywanie: dobra metoda, JEŻELI działa

@@ -8,12 +8,12 @@ function ensureBaseHistoryState() {
     initialized = true;
 
     const state = window.history.state;
-    if (!state || !state.__bindhostsUiHistory) {
-        window.history.replaceState({ __bindhostsUiHistory: true, depth: 0 }, "");
+    if (!state || !state.__HostSentinelUiHistory) {
+        window.history.replaceState({ __HostSentinelUiHistory: true, depth: 0 }, "");
     }
 
     window.addEventListener("popstate", (event) => {
-        const nextDepth = event.state?.__bindhostsUiHistory ? event.state.depth : 0;
+        const nextDepth = event.state?.__HostSentinelUiHistory ? event.state.depth : 0;
         applyHistoryDepth(nextDepth);
     });
 }
@@ -50,9 +50,9 @@ function replaceTopLayer(nextLayer) {
     nextLayer.onActivate?.();
 
     if (previousLayer) {
-        window.history.replaceState({ __bindhostsUiHistory: true, depth: 1 }, "");
+        window.history.replaceState({ __HostSentinelUiHistory: true, depth: 1 }, "");
     } else {
-        window.history.pushState({ __bindhostsUiHistory: true, depth: 1 }, "");
+        window.history.pushState({ __HostSentinelUiHistory: true, depth: 1 }, "");
     }
 }
 

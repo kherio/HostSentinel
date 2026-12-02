@@ -1,7 +1,7 @@
-# режимы работы bindhosts
+# режимы работы HostSentinel
 
 - В настоящее время определены режимы работы, которые либо проверяются автоматически, либо доступны по выбору
-- Вы можете изменить режим работы, перейдя в [опции для разработчиков](https://github.com/bindhosts/bindhosts/issues/10#issue-2703531116).
+- Вы можете изменить режим работы, перейдя в [опции для разработчиков](https://github.com/kherio/HostSentinel/issues/10#issue-2703531116).
 
 #### Словарь терминов
 
@@ -43,7 +43,7 @@
 
 ## Режим 2
 
-### простой bindhosts
+### простой HostSentinel
 
 - mount --bind
 - **Самая высокая совместимость**
@@ -63,7 +63,7 @@
 - Перенаправление внутри ядра /system/etc/hosts для uid 0
 - Только APatch, требуется hosts_file_redirect KPM
   - [hosts_file_redirect](https://github.com/AndroidPatch/kpm/blob/main/src/hosts_file_redirect/)
-  - [Гайд](https://github.com/bindhosts/bindhosts/issues/3)
+  - [Гайд](https://github.com/kherio/HostSentinel/issues/3)
 - НЕ работает на всех сетапах, работает нестабильно
 - Несовместим с AdAway
 - Скрытие: хороший метод если РАБОТАЕТ

@@ -34,12 +34,12 @@ W pełni samodzielny i automatycznie aktualizowany.
 
 ## Łącza
 
-- Pobierz [tutaj](https://github.com/bindhosts/bindhosts/releases)
+- Pobierz [tutaj](https://github.com/kherio/HostSentinel/releases)
 - Szukasz dodatkowych źródeł? [tutaj](Documentation/sources.md)
 - [Przewodnik](Documentation/localize.md) po lokalizacji
 
 ## Pomoc i wsparcie
 
-W razie problemów zgłoś je [tutaj](https://github.com/bindhosts/bindhosts/issues).
+W razie problemów zgłoś je [tutaj](https://github.com/kherio/HostSentinel/issues).
 
-[Pull requesty](https://github.com/bindhosts/bindhosts/pulls) są zawsze mile widziane.
+[Pull requesty](https://github.com/kherio/HostSentinel/pulls) są zawsze mile widziane.

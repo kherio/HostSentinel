@@ -1,7 +1,7 @@
-# modos de funcionamiento de bindhosts
+# modos de funcionamiento de HostSentinel
 
 - Estos son actualmente los modos de operación definidos que son probados en auto o disponibles como opt-in
-- Puedes cambiar el modo de funcionamiento accediendo a [opciones de desarrollador](https://github.com/bindhosts/bindhosts/issues/10#issue-2703531116).
+- Puedes cambiar el modo de funcionamiento accediendo a [opciones de desarrollador](https://github.com/kherio/HostSentinel/issues/10#issue-2703531116).
 
 #### Glosario de términos
 
@@ -43,7 +43,7 @@
 
 ## modo=2
 
-### plain bindhosts
+### plain HostSentinel
 
 - mount --bind
 - **Alta compatibilidad**
@@ -63,7 +63,7 @@
 - redirección en el kernel de /system/etc/hosts para uid 0
 - Sólo APatch, requiere KPM de hosts_file_redirect
   - [hosts_file_redirect](https://github.com/AndroidPatch/kpm/blob/main/src/hosts_file_redirect/)
-  - [Guia](https://github.com/bindhosts/bindhosts/issues/3)
+  - [Guia](https://github.com/kherio/HostSentinel/issues/3)
 - NO funciona en todas las configuraciones, irregular
 - Sin compatibilidad con Adaway
 - Ocultación: buen método si es que funciona

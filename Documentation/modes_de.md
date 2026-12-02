@@ -1,7 +1,7 @@
-# bindhosts Betriebsmodi
+# HostSentinel Betriebsmodi
 
 - Dies sind derzeit definierte Betriebsmodi, die entweder automatisch geprüft werden oder als Opt-in verfügbar sind
-- Du kannst den Betriebsmodus ändern, indem du die [Entwickleroption](https://github.com/bindhosts/bindhosts/issues/10#issue-2703531116) nutzt.
+- Du kannst den Betriebsmodus ändern, indem du die [Entwickleroption](https://github.com/kherio/HostSentinel/issues/10#issue-2703531116) nutzt.
 
 #### Glossar der Begriffe
 
@@ -43,7 +43,7 @@
 
 ## Modus=2
 
-### Einfaches Bindhosts
+### Einfaches HostSentinel
 
 - mount --bind
 - **Höchste Kompatibilität**
@@ -63,7 +63,7 @@
 - Kernel-interne Umleitung von /system/etc/hosts für uid 0
 - Nur APatch, erfordert hosts_file_redirect KPM
   - [hosts_file_redirect](https://github.com/AndroidPatch/kpm/blob/main/src/hosts_file_redirect/)
-  - [Anleitung](https://github.com/bindhosts/bindhosts/issues/3)
+  - [Anleitung](https://github.com/kherio/HostSentinel/issues/3)
 - Funktioniert NICHT bei allen Konfigurationen, eher zufällig
 - Keine Adaway-Kompatibilität
 - Verstecken: eine gute Methode, wenn sie FUNKTIONIERT

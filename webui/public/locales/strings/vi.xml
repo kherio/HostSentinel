@@ -34,9 +34,9 @@
     <string name="control_panel_add_language">Thêm ngôn ngữ</string>
     <string name="control_panel_get_tiles">Lấy ô cài đặt nhanh</string>
     <string name="control_panel_installing">Đang cài đặt...</string>
-    <string name="control_panel_installed">Đã cài xong, vui lòng bật quyền SU cho ứng dụng Bindhosts</string>
+    <string name="control_panel_installed">Đã cài xong, vui lòng bật quyền SU cho ứng dụng HostSentinel</string>
     <string name="control_panel_download_fail">Tải xuống không thành công, Vui lòng kiểm tra kết nối mạng của bạn</string>
-    <string name="control_panel_install_fail">Không thể cài đặt, vui lòng cài thủ công tại thư mục /sdcard/Download/bindhosts-app</string>
+    <string name="control_panel_install_fail">Không thể cài đặt, vui lòng cài thủ công tại thư mục /sdcard/Download/HostSentinel-app</string>
     <string name="control_panel_module_update">Cập nhật mô-đun</string>
     <string name="control_panel_update_true">Đã bật cập nhật mô-đun</string>
     <string name="control_panel_update_false">Đã tắt cập nhật mô-đun</string>
@@ -120,7 +120,7 @@
     <string name="backup_restore_restore">Khôi phục cấu hình</string>
     <string name="backup_restore_exported">Đã lưu cấu hình vào %s</string>
     <string name="backup_restore_export_fail">Xuất cấu hình thất bại</string>
-    <string name="backup_restore_invalid_config">Cấu hình bindhosts này không hợp lệ</string>
+    <string name="backup_restore_invalid_config">Cấu hình HostSentinel này không hợp lệ</string>
     <string name="backup_restore_restored">Đã khôi phục cấu hình</string>
     <string name="backup_restore_restore_fail">Nhập cấu hình thất bại</string>
 </resources>

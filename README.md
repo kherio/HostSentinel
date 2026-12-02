@@ -26,7 +26,7 @@ WebUI
 Command line
 - `--blacklist <domain>` blocks a domain right away, `--pause` / `--resume` toggle protection
 
-The module id stays `bindhosts`, so it installs over the original and keeps your lists.
+Installing over a previous version migrates your lists and settings automatically.
 
 ## Features
 

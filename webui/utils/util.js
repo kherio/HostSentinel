@@ -14,8 +14,8 @@ export const filePaths = {
     customCSS: '.webui_config/custom.css',
 };
 
-export const basePath = "/data/adb/bindhosts";
-export const moduleDirectory = "/data/adb/modules/bindhosts";
+export const basePath = "/data/adb/HostSentinel";
+export const moduleDirectory = "/data/adb/modules/HostSentinel";
 
 /**
  * Fetch a file and return its content as text, with a fallback to `exec cat`.
@@ -54,7 +54,7 @@ export function linkRedirect(link) {
     toast("Redirecting to " + link);
 
     setTimeout(() => {
-        if (typeof $bindhosts !== 'undefined' && Object.keys($bindhosts).length > 0) {
+        if (typeof $HostSentinel !== 'undefined' && Object.keys($HostSentinel).length > 0) {
             const webui = new WebUI();
             const intent = new Intent(Intent.ACTION_VIEW);
             intent.setData(link);
@@ -134,10 +134,10 @@ export function reboot() {
  * @returns {void}
  */
 export async function checkMMRL() {
-    if (typeof $bindhosts !== 'undefined' && Object.keys($bindhosts).length > 0) {
+    if (typeof $HostSentinel !== 'undefined' && Object.keys($HostSentinel).length > 0) {
         // Set status bars theme based on device theme
         try {
-            $bindhosts.setLightStatusBars(!window.matchMedia('(prefers-color-scheme: dark)').matches)
+            $HostSentinel.setLightStatusBars(!window.matchMedia('(prefers-color-scheme: dark)').matches)
         } catch (error) {
             console.log("Error setting status bars theme:", error)
         }

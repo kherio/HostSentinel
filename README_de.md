@@ -1,6 +1,6 @@
 [English](README.md) | [Deutsch](README_de.md) | [Español](README_es-ES.md) | [Français](README_fr.md) | [Bahasa Indonesia](README_id.md) | [Italiano](README_it.md) | [Русский](README_ru.md) | [Türkçe](README_tr.md) | [简体中文](README_zh-CN.md)
 
-# bindhosts
+# HostSentinel
 
 Systemlose hosts für APatch, KernelSU und Magisk
 
@@ -34,12 +34,12 @@ Vollständig eigenständig, selbstaktualisierend.
 
 ## Verweise
 
-- [hier herunterladen](https://github.com/bindhosts/bindhosts/releases)
+- [hier herunterladen](https://github.com/kherio/HostSentinel/releases)
 - Suchen Sie nach weiteren Quellen? [hier](Documentation/sources.md)
 - Lokalisierung [Leitfaden](Documentation/localize.md)
 
 ## Hilfe und Support
 
-Melden Sie Probleme bitte [hier](https://github.com/bindhosts/bindhosts/issues).
+Melden Sie Probleme bitte [hier](https://github.com/kherio/HostSentinel/issues).
 
-[Pull-Anfragen](https://github.com/bindhosts/bindhosts/pulls) sind jederzeit willkommen.
+[Pull-Anfragen](https://github.com/kherio/HostSentinel/pulls) sind jederzeit willkommen.

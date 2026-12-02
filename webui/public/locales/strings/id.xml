@@ -34,9 +34,9 @@
     <string name="control_panel_add_language">Tambahkan Bahasa Lainnya</string>
     <string name="control_panel_get_tiles">Dapatkan Ubin QS</string>
     <string name="control_panel_installing">Memasang...</string>
-    <string name="control_panel_installed">Terpasang, silakan aktifkan izin SU untuk aplikasi bindhosts</string>
+    <string name="control_panel_installed">Terpasang, silakan aktifkan izin SU untuk aplikasi HostSentinel</string>
     <string name="control_panel_download_fail">Gagal mengunduh, silakan periksa koneksi internet anda</string>
-    <string name="control_panel_install_fail">Gagal memasang, silakan pasang secara manual dari /sdcard/Download/bindhosts-app</string>
+    <string name="control_panel_install_fail">Gagal memasang, silakan pasang secara manual dari /sdcard/Download/HostSentinel-app</string>
     <string name="control_panel_module_update">Pembaruan Modul</string>
     <string name="control_panel_update_true">Pembaruan modul aktif</string>
     <string name="control_panel_update_false">Pembaruan modul nonaktif</string>
@@ -120,7 +120,7 @@
     <string name="backup_restore_restore">Pulihkan konfig</string>
     <string name="backup_restore_exported">Konfig disimpan ke %s</string>
     <string name="backup_restore_export_fail">Gagal mengekspor konfig</string>
-    <string name="backup_restore_invalid_config">Konfig bindhosts tidak valid</string>
+    <string name="backup_restore_invalid_config">Konfig HostSentinel tidak valid</string>
     <string name="backup_restore_restored">Konfig berhasil dipulihkan</string>
     <string name="backup_restore_restore_fail">Gagal memulihkan konfig</string>
 </resources>

@@ -1,7 +1,7 @@
-# bindhosts Çalışma Modları
+# HostSentinel Çalışma Modları
 
 - Bunlar şu anda otomatik olarak algılanan veya isteğe bağlı olarak seçilebilen tanımlı çalışma modlarıdır.
-- Çalışma modunu [geliştirici seçeneğine](https://github.com/bindhosts/bindhosts/issues/10#issue-2703531116) erişerek değiştirebilirsiniz.
+- Çalışma modunu [geliştirici seçeneğine](https://github.com/kherio/HostSentinel/issues/10#issue-2703531116) erişerek değiştirebilirsiniz.
 
 #### Terimler Sözlüğü
 
@@ -43,7 +43,7 @@
 
 ## mod=2
 
-### sade bindhosts
+### sade HostSentinel
 
 - mount --bind
 - **En yüksek uyumluluk**
@@ -63,7 +63,7 @@
 - uid 0 için /system/etc/hosts'un kernel içi yönlendirmesi
 - Yalnızca APatch, hosts_file_redirect KPM gerektirir
   - [hosts_file_redirect](https://github.com/AndroidPatch/kpm/blob/main/src/hosts_file_redirect/)
-  - [Nasıl Yapılır Rehberi](https://github.com/bindhosts/bindhosts/issues/3)
+  - [Nasıl Yapılır Rehberi](https://github.com/kherio/HostSentinel/issues/3)
 - Her durumda çalışmaz, deneme-yanılma
 - Adaway ile uyumlu değil
 - Gizleme: ÇALIŞIRSA iyi bir yöntem
