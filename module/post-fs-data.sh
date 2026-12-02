@@ -9,7 +9,7 @@ SUSFS_BIN="/data/adb/ksu/bin/ksu_susfs"
 if [ ! -f $MODDIR/system/etc/hosts ]; then
 	mkdir -p $MODDIR/system/etc
 	cat /system/etc/hosts > $MODDIR/system/etc/hosts
-	printf "127.0.0.1 localhost\n::1 localhost\n" >> "$MODPATH/system/etc/hosts"
+	printf "127.0.0.1 localhost\n::1 localhost\n" >> "$MODDIR/system/etc/hosts"
 fi
 hosts_set_perm "$MODDIR/system/etc/hosts"
 
@@ -64,8 +64,8 @@ done
 # enforce_denylist:2 is UM
 zygisksu_dir="/data/adb/modules/zygisksu"
 if [ -d "$zygisksu_dir" ] && [ ! -f "$zygisksu_dir/remove" ] && [ ! -f "$zygisksu_dir/disable" ]; then
-	enforce_denylist_mode=$(cat /data/adb/zygisksu/denylist_enforce)
-	if [ "$enforce_denylist_mode" -gt 0 ]; then 
+	enforce_denylist_mode=$(cat /data/adb/zygisksu/denylist_enforce 2>/dev/null)
+	if [ "${enforce_denylist_mode:-0}" -gt 0 ]; then 
 		echo "bindhosts: post-fs-data.sh - ZygiskNext 1.3.0+ found with enforce_denylist $enforce_denylist_mode" >> /dev/kmsg
 		mode=2
 	fi
