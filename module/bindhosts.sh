@@ -537,7 +537,18 @@ action () {
 	[ -f "$rwdir/bindhosts_lockfile" ] && rm "$rwdir/bindhosts_lockfile" > /dev/null 2>&1
 }
 
-tcpdump () {
+tcpdump_cleanup() {
+	# ctrl+c / kill: put hosts back the way it was
+	trap - INT TERM
+	echo ""
+	echo "[+] restoring hosts file"
+	[ -f "$PERSISTENT_DIR/bindhosts_backup" ] && quick_reset_restore
+	exit 0
+}
+
+# not named tcpdump: a function with that name shadows the binary,
+# so command -v always succeeded and the "not found" branch never ran
+run_tcpdump () {
 	if command -v tcpdump > /dev/null 2>&1; then
 		# reset hosts
 		[ ! -f $PERSISTENT_DIR/bindhosts_backup ] && quick_reset_restore || reset
@@ -545,7 +556,8 @@ tcpdump () {
 		echo "[+] make sure private dns is disabled!"
 		echo "[+] spawning tcpdump"
 		echo "[!] press ctrl+c to exit"
-		sh -c "tcpdump -ltni any dst port 53"
+		trap tcpdump_cleanup INT TERM
+		tcpdump -ltni any dst port 53
 	else
 		echo "[!] tcpdump not found"
 		echo "[x] bailing out"
@@ -694,7 +706,7 @@ show_help () {
 # add arguments
 case "$1" in 
 	--action) action; exit ;;
-	--tcpdump) tcpdump; exit ;;
+	--tcpdump) run_tcpdump; exit ;;
 	--stop-tcpdump) stop_tcpdump; exit ;;
 	--query) hosts_query "$@"; exit ;;
 	--force-update) run; exit ;;
