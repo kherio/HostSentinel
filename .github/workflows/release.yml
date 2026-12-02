@@ -74,23 +74,10 @@ jobs:
           echo "version_changed=true" >> $GITHUB_ENV
         fi
 
-    - name: Upload artifact
-      uses: actions/upload-artifact@v7
-      with:
-        name: ${{ env.ZIP_NAME }}
-        path: 'module'
-
-    - name: Download artifact
-      if: ${{ env.version_changed == 'true' }}
-      uses: actions/download-artifact@v8
-      with:
-        name: ${{ env.ZIP_NAME }}
-        path: ${{ env.MODULE_NAME }}
-
     - name: Zip module for release
       if: ${{ env.version_changed == 'true' }}
       run: |
-        cd ${{ env.MODULE_NAME }}
+        cd module
         zip -r ../${{ env.MODULE_NAME }}.zip .
         cd ..
         # the in-module updater refuses a zip without this checksum
