@@ -4,6 +4,8 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 2.4.1 (HostSentinel)
+- webui: Home counters appear faster (last status painted instantly, module files read in parallel, last update read with stat, long hosts list loaded afterwards)
 ### 2.4.0 (HostSentinel)
 - module: renamed everything to HostSentinel (module id, data folder, scripts); installing over an older version migrates lists, settings, cache and schedule and retires the previous module
 - module: removed the third party companion app installer and the translation bundle downloader
