@@ -5,6 +5,11 @@ Systemless hosts for APatch, KernelSU and Magisk
 
 # Changelog
 ### 2.2.0 (HostSentinel)
+- scripts/bindhosts: sources are downloaded in parallel (up to 6 at once) and cleaned in their own job
+- scripts/bindhosts: conditional downloads (If-Modified-Since, gzip) with a local cache; a failed source falls back to its cached copy
+- scripts/bindhosts: skip the rebuild when no source or local list changed
+- webui: hosts page search + single Add dialog, switches and per-source domain counts; Allow/Block from Home search; auto-update switch with next run
+- scripts/bindhosts: new --blacklist <domain>; per-source stats for the webui
 - scripts/update: new update detector and updater (--check-update, --update), sha256 verified, only from this repo's releases
 - scripts/update: canary builds now come from the repo's `canary` pre-release instead of nightly.link
 - scripts/bindhosts: sanitize downloaded hosts (curl -f, only valid `ip host` lines kept)
