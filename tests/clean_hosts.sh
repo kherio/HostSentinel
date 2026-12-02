@@ -1,8 +1,8 @@
 #!/bin/sh
-# tests the hosts sanitizer used by bindhosts.sh (clean_hosts)
+# tests the hosts sanitizer used by HostSentinel.sh (clean_hosts)
 # usage: sh tests/clean_hosts.sh
 cd "$(dirname "$0")/.." || exit 1
-eval "$(sed -n '/^clean_hosts() {/,/^}/p' module/bindhosts.sh)"
+eval "$(sed -n '/^clean_hosts() {/,/^}/p' module/HostSentinel.sh)"
 
 fail=0
 check() { # name, input, expected

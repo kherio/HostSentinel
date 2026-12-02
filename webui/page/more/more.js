@@ -1,52 +1,12 @@
 import { exec, spawn } from 'kernelsu-alt';
-import { showPrompt, reboot, basePath, moduleDirectory, linkRedirect, filePaths, fetchText, updateUIVisibility } from '../../utils/util.js';
+import { showPrompt, reboot, basePath, moduleDirectory, linkRedirect, filePaths, fetchText, updateUIVisibility, shQuote, escapeHtml } from '../../utils/util.js';
 import { checkForUpdate, runInDialog, startUpdate } from '../../utils/updater.js';
 import { getString } from '../../utils/language.js';
 import { FileSelector } from '../../utils/file_selector.js';
 import { addCopyToClipboardListeners, setupDocsMenu } from '../../utils/docs.js';
 import { formatCapturedLogs, capturedLogs } from '../../utils/log_catcher.js';
+
 let isDownloading = false;
-
-/**
- * Check if user has installed bindhosts app
- * Show QS tile option when user has not installed bindhosts app
- * Click to install bindhosts app
- * @returns {void}
- */
-function checkBindhostsApp() {
-    const tilesContainer = document.getElementById('tiles-container');
-
-    exec("pm path me.itejo443.bindhosts")
-        .then(({ errno }) => {
-            if (errno !== 0) tilesContainer.style.display = "flex";
-        });
-}
-
-/**
- * Install the bindhosts app
- * @returns {void}
- * @see controlPanelEventlistener - Calling this function
- */
-function installBindhostsApp() {
-    if (isDownloading) return;
-    isDownloading = true;
-    showPrompt(getString('control_panel_installing'), true, 10000);
-    const tilesContainer = document.getElementById('tiles-container');
-    const output = spawn("sh", [`${moduleDirectory}/bindhosts-app.sh`], { env: { WEBUI_QUIET: "true" }});
-    output.stdout.on('data', (data) => {
-        if (data.includes("[+]")) {
-            showPrompt(getString('control_panel_installed'), true, 5000);
-            tilesContainer.style.display = "none";
-        } else if (data.includes("[x] Failed to download")) {
-            showPrompt(getString('control_panel_download_fail'), false);
-        } else if (data.includes("[*]")) {
-            showPrompt(getString('control_panel_install_fail'), false, 5000);
-        }
-    });
-    output.on('exit', () => {
-        isDownloading = false;
-    });
-}
 
 /**
  * Check module update status
@@ -71,7 +31,7 @@ function checkUpdateStatus() {
  * @see controlPanelEventlistener - Calling this function
  */
 async function toggleModuleUpdate() {
-    const result = await exec(`sh ${moduleDirectory}/bindhosts.sh --toggle-updatejson`);
+    const result = await exec(`sh ${moduleDirectory}/HostSentinel.sh --toggle-updatejson`);
     if (result.errno === 0) {
         const lines = result.stdout.split("\n");
         lines.forEach(line => {
@@ -156,7 +116,7 @@ function checkCronStatus() {
             if (text.includes('AdAway')) {
                 document.getElementById('cron-toggle-container').style.display = 'none';
             } else {
-                exec(`grep -q bindhosts.sh ${basePath}/crontabs/root`)
+                exec(`grep -q HostSentinel.sh ${basePath}/crontabs/root`)
                     .then(({ errno }) => {
                         cronToggle.selected = errno === 0 ? true : false;
                     });
@@ -174,7 +134,7 @@ function checkCronStatus() {
  */
 async function toggleCron() {
     const cronToggle = document.getElementById('toggle-cron');
-    const result = await exec(`sh ${moduleDirectory}/bindhosts.sh --${cronToggle.selected ? "disable" : "enable"}-cron`);
+    const result = await exec(`sh ${moduleDirectory}/HostSentinel.sh --${cronToggle.selected ? "disable" : "enable"}-cron`);
     if (result.errno === 0) {
         const lines = result.stdout.split("\n");
         lines.forEach(line => {
@@ -225,46 +185,6 @@ async function manualUpdateCheck() {
     }
 }
 
-/**
- * Hot update tranlslation bundle
- * @returns {void}
- * @see controlPanelEventlistener - Calling this function
- */
-function localesUpdate() {
-    if (isDownloading) return;
-    isDownloading = true;
-
-    showPrompt(getString('more_support_checking_update'), true, 10000);
-    const link = "https://raw.githubusercontent.com/bindhosts/bindhosts/bot/locales_version"
-    fetch(link)
-        .then(response => {
-            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-            return response.text();
-        })
-        .then(async (version) => {
-            const remote_version = version.trim();
-            const local_version = await fetch('locales/version').then(response => response.text()).then(text => text.trim());
-
-            if (Number(remote_version) <= Number(local_version)) {
-                showPrompt(getString('more_support_no_update'), true);
-                isDownloading = false;
-            } else {
-                const result = spawn('sh', [`${moduleDirectory}/bindhosts.sh`, '--update-locales'], { env: { WEBUI_QUIET: "true" }});
-                result.on('exit', (code) => {
-                    isDownloading = false;
-                    if (code === 0) {
-                        window.location.reload();
-                    } else {
-                        throw new Error(`Update failed with code: ${code}`);
-                    }
-                });
-            }
-        })
-        .catch(() => {
-            showPrompt(getString('more_support_update_locales_failed'), false);
-            isDownloading = false;
-        });
-}
 
 let languageMenuListener = false;
 /**
@@ -339,7 +259,7 @@ function openTcpdumpTerminal() {
     }
 
     const tcpdumpHeader = document.getElementById('tcpdump-header');
-    const output = spawn("sh", [`${moduleDirectory}/bindhosts.sh`, '--tcpdump'], { env: { WEBUI_QUIET: "true" }});
+    const output = spawn("sh", [`${moduleDirectory}/HostSentinel.sh`, '--tcpdump'], { env: { WEBUI_QUIET: "true" }});
     output.stdout.on('data', (data) => {
         if (data.includes('Out IP') || data.includes('In IP')) {
             if (!contentBox) appendContentBox();
@@ -352,10 +272,26 @@ function openTcpdumpTerminal() {
                 div.innerHTML = `
                     <div class="tcpdump-type">${type}</div>
                     <div class="tcpdump-domain tcpdump-result copy-link">
-                        ${domain}
+                        ${escapeHtml(domain)}
                         <md-ripple></md-ripple>
                     </div>
+                    ${/^[A-Za-z0-9._-]+$/.test(domain) ? `<button class="tcpdump-allow" type="button">${escapeHtml(getString('action_allow'))}</button>` : ''}
                 `;
+                const allowBtn = div.querySelector('.tcpdump-allow');
+                if (allowBtn) {
+                    allowBtn.onclick = async () => {
+                        allowBtn.disabled = true;
+                        const r = await exec(`sh ${moduleDirectory}/HostSentinel.sh --whitelist ${shQuote(domain)}`);
+                        if (r.errno === 0) {
+                            allowBtn.textContent = getString('tcpdump_allowed');
+                            allowBtn.classList.add('done');
+                            showPrompt(getString('query_remove_prompt', domain));
+                        } else {
+                            allowBtn.disabled = false;
+                            showPrompt(getString('query_remove_error', domain), false);
+                        }
+                    };
+                }
                 document.querySelector('.tcpdump-content').appendChild(div);
                 terminal.scrollTop = terminal.scrollHeight;
                 addCopyToClipboardListeners();
@@ -391,7 +327,7 @@ function openTcpdumpTerminal() {
 
     // Terminate tcpdump
     const stopTcpdump = () => {
-        const output = spawn("sh", [`${moduleDirectory}/bindhosts.sh`, '--stop-tcpdump']);
+        const output = spawn("sh", [`${moduleDirectory}/HostSentinel.sh`, '--stop-tcpdump']);
         output.on('exit', () => contentBox = false);
         if (contentBox) {
             document.getElementById('tcpdump-search').style.display = 'block';
@@ -415,7 +351,7 @@ function openTcpdumpTerminal() {
 }
 
 /**
- * Backup bindhosts config to /sdcard/Download/bindhosts_config.json
+ * Backup HostSentinel config to /sdcard/Download/HostSentinel_config.json
  * @returns {Promise<void>}
  * @see controlPanelEventlistener - Calling this function
  */
@@ -423,7 +359,7 @@ async function exportConfig() {
     const config = {
         metadata: {
             version: "v1",
-            description: "bindhosts config backup"
+            description: "HostSentinel config backup"
         }
     };
 
@@ -439,7 +375,7 @@ async function exportConfig() {
 
     // Output in json format
     const result = await exec(`
-FILENAME="/storage/emulated/0/Download/bindhosts_config_$(date +%Y%m%d_%H%M%S).json"
+FILENAME="/storage/emulated/0/Download/HostSentinel_config_$(date +%Y%m%d_%H%M%S).json"
 cat <<'JSON_EOF' > "$FILENAME"
 ${JSON.stringify(config)}
 JSON_EOF
@@ -466,7 +402,7 @@ async function restoreConfig() {
     const config = JSON.parse(fileContent);
 
     // Validate using metadata
-    const isValid = config.metadata && config.metadata.description === "bindhosts config backup";
+    const isValid = config.metadata && config.metadata.description === "HostSentinel config backup";
     if (!isValid) {
         showPrompt(getString('backup_restore_invalid_config'), false);
         return;
@@ -520,7 +456,7 @@ function openLogViewer() {
  */
 async function saveLogsToFile() {
     const logs = formatCapturedLogs();
-    const fileName = `/storage/emulated/0/Download/bindhosts_logs_${new Date().toISOString().replace(/[:.]/g, '-')}.txt`;
+    const fileName = `/storage/emulated/0/Download/HostSentinel_logs_${new Date().toISOString().replace(/[:.]/g, '-')}.txt`;
     const result = await exec(`
 cat << 'LOG_EOF' > "${fileName}"
 ${logs}
@@ -566,14 +502,12 @@ function controlPanelEventlistener(event) {
     const controlPanel = {
         "language-container": openLanguageMenu,
         "tcpdump-container": openTcpdumpTerminal,
-        "tiles-container": installBindhostsApp,
         "update-toggle-container": toggleModuleUpdate,
         "action-redirect-container": toggleActionRedirectWebui,
         "cron-toggle-container": toggleCron,
         "github-issues": () => linkRedirect('https://github.com/kherio/HostSentinel/issues/new'),
         "check-update": manualUpdateCheck,
         "canary-update": canaryUpdate,
-        "locales-update": localesUpdate,
         "export": exportConfig,
         "restore": restoreConfig,
         "view-webui-log": openLogViewer
@@ -597,7 +531,6 @@ export function mount() {
 export function onShow() {
     updateUIVisibility();
     checkUpdateStatus();
-    checkBindhostsApp();
     checkMagisk();
     checkCronStatus();
     checkTcpdump();

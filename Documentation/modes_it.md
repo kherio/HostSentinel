@@ -1,7 +1,7 @@
-# modalità operative di bindhost
+# modalità operative di HostSentinel
 
 - Queste sono le modalità operative attualmente definite che vengono rilevate in modalità automatica o disponibili come opt-in
-- Puoi cambiare la modalità operativa accedendo a [opzione sviluppatore](https://github.com/bindhosts/bindhosts/issues/10#issue-2703531116).
+- Puoi cambiare la modalità operativa accedendo a [opzione sviluppatore](https://github.com/kherio/HostSentinel/issues/10#issue-2703531116).
 
 #### Glossario dei termini
 
@@ -43,7 +43,7 @@
 
 ## modalità=2
 
-### bindhost semplici
+### HostSentinel semplici
 
 - mount --bind
 - **Massima compatibilità**
@@ -63,7 +63,7 @@
 - reindirizzamento di /system/etc/hosts per uid 0
 - solo APatch, richiede hosts_file_redirect KPM
   - [hosts_file_redirect](https://github.com/AndroidPatch/kpm/blob/main/src/hosts_file_redirect/)
-  - [guida-pratica](https://github.com/bindhosts/bindhosts/issues/3)
+  - [guida-pratica](https://github.com/kherio/HostSentinel/issues/3)
 - NON funziona su tutte le configurazioni, incostante
 - non compatibile con Adaway
 - Nascondersi: buon metodo se FUNZIONA

@@ -30,9 +30,9 @@
     <string name="control_panel_add_language">Adicionar um Idioma</string>
     <string name="control_panel_get_tiles">Adicionar Bloco de Configurações Rápidas</string>
     <string name="control_panel_installing">Instalando...</string>
-    <string name="control_panel_installed">Instalado. Por favor, habilite os privilégios SU para o aplicativo bindhosts</string>
+    <string name="control_panel_installed">Instalado. Por favor, habilite os privilégios SU para o aplicativo HostSentinel</string>
     <string name="control_panel_download_fail">Falha ao baixar, por favor verifique sua conexão á Internet</string>
-    <string name="control_panel_install_fail">Falha ao instalar, por favor instale manualmente em /sdcard/Download/bindhosts-app</string>
+    <string name="control_panel_install_fail">Falha ao instalar, por favor instale manualmente em /sdcard/Download/HostSentinel-app</string>
     <string name="control_panel_module_update">Atualização do módulo</string>
     <string name="control_panel_update_true">Atualização do módulo habilitada</string>
     <string name="control_panel_update_false">Atualização do módulo desabilitada</string>
@@ -85,7 +85,7 @@
     <string name="backup_restore_restore">Restaurar configuração</string>
     <string name="backup_restore_exported">Configuração salvada em %s</string>
     <string name="backup_restore_export_fail">Falha ao exportar configuração</string>
-    <string name="backup_restore_invalid_config">Configuração bindhosts inválida</string>
+    <string name="backup_restore_invalid_config">Configuração HostSentinel inválida</string>
     <string name="backup_restore_restored">Configuração restaurada com sucesso</string>
     <string name="backup_restore_restore_fail">Falha ao restaurar configuração</string>
 </resources>

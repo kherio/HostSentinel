@@ -12,7 +12,7 @@ Korzystanie ze starszej wersji APatch jest odradzane ze względu na potencjalne 
 
 - włącz Exclude Modifications oraz NeoZygisk, ReZygisk ALBO wyłącznie umount z ZygiskNext
 - LUB zainstaluj NoHello albo Zygisk Assistant
-- chociaż nie jest to już zalecane, nadal można spróbować użyć modułu KPM hosts_file_redirect. [Samouczek](https://github.com/bindhosts/bindhosts/issues/3)
+- chociaż nie jest to już zalecane, nadal można spróbować użyć modułu KPM hosts_file_redirect. [Samouczek](https://github.com/kherio/HostSentinel/issues/3)
 - jeżeli hosts_file_redirect nie działa, zainstaluj [ZN-hostsredirect](https://github.com/aviraxp/ZN-hostsredirect/releases)
 
 ## KernelSU
@@ -50,7 +50,7 @@ Ukrywanie w Magisk (oraz jego odmianach: Alpha i Kitsune) powinno działać bez 
 - Dlaczego jest to potrzebne?
   - niektóre mechanizmy wykrywania roota sprawdzają obecnie również, czy plik hosts został zmodyfikowany.
 - Jak sprawdzić, czy modyfikacje są wykrywane?
-  - Przeczytaj [instrukcję sprawdzania wykrywania](https://github.com/bindhosts/bindhosts/issues/4)
+  - Przeczytaj [instrukcję sprawdzania wykrywania](https://github.com/kherio/HostSentinel/issues/4)
 - Jak przejść na bind mount w APatch?
   - zainstaluj [najnowszą wersję](https://github.com/bmax121/APatch/releases/latest)
 

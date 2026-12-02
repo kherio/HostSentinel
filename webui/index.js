@@ -170,7 +170,7 @@ window.wx?.on(window, 'back', () => {
  */
 document.addEventListener('DOMContentLoaded', async () => {
     initializeLogCatcher();
-    await Promise.all([loadTranslations(), exec(`sh ${moduleDirectory}/bindhosts.sh --setup-link`)]);
+    await Promise.all([loadTranslations(), exec(`sh ${moduleDirectory}/HostSentinel.sh --setup-link`)]);
     document.querySelectorAll('[unresolved]').forEach(el => el.removeAttribute('unresolved'));
     checkMMRL();
     setupSlideMenu();

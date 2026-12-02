@@ -1,7 +1,7 @@
-# τρόποι λειτουργίας του bindhosts
+# τρόποι λειτουργίας του HostSentinel
 
 - Αυτές είναι οι καθορισμένες λειτουργίες που είτε ελέγχονται αυτόματα είτε είναι διαθέσιμες κατόπιν επιλογής.
-- Μπορείτε να αλλάξετε τον τρόπο λειτουργίας μεταβαίνοντας στην [επιλογή προγραμματιστή](https://github.com/bindhosts/bindhosts/issues/10#issue-2703531116).
+- Μπορείτε να αλλάξετε τον τρόπο λειτουργίας μεταβαίνοντας στην [επιλογή προγραμματιστή](https://github.com/kherio/HostSentinel/issues/10#issue-2703531116).
 
 #### Γλωσσάριο όρων
 
@@ -43,7 +43,7 @@
 
 ## λειτουργία=2
 
-### απλό bindhosts
+### απλό HostSentinel
 
 - mount --bind
 - **Υψηλότερη συμβατότητα**
@@ -63,7 +63,7 @@
 - ανακατεύθυνση εντός πυρήνα του /system/etc/hosts για uid 0
 - Μόνο APatch, απαιτεί hosts_file_redirect KPM
   - [hosts_file_redirect](https://github.com/AndroidPatch/kpm/blob/main/src/hosts_file_redirect/)
-  - [Οδηγός Οδηγιών](https://github.com/bindhosts/bindhosts/issues/3)
+  - [Οδηγός Οδηγιών](https://github.com/kherio/HostSentinel/issues/3)
 - ΔΕΝ λειτουργεί σε όλες τις ρυθμίσεις, τυχαίνει να μην λειτουργεί
 - Όχι συμβατότητα με Adaway
 - Απόκρυψη: καλή μέθοδος αν λειτουργεί

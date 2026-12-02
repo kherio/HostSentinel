@@ -1,6 +1,6 @@
 [English](README.md) | [Deutsch](README_de.md) | [Español](README_es-ES.md) | [Français](README_fr.md) | [Bahasa Indonesia](README_id.md) | [Italiano](README_it.md) | [Русский](README_ru.md) | [Türkçe](README_tr.md) | [简体中文](README_zh-CN.md)
 
-# bindhosts
+# HostSentinel
 
 Systemless host cho APatch, KernelSU và Magisk
 
@@ -34,12 +34,12 @@ Hoàn toàn độc lập, tự động cập nhật.
 
 ## Liên kết
 
-- Tải [ở đây](https://github.com/bindhosts/bindhosts/releases)
+- Tải [ở đây](https://github.com/kherio/HostSentinel/releases)
 - Tìm kiếm thêm nguồn? [Ở đây](Documentation/sources.md)
 - Bản địa hóa [Tìm hiểu tại đây](Documentation/localize.md)
 
 ## Trợ giúp và Hỗ trợ
 
-Báo lỗi tại [đây](https://github.com/bindhosts/bindhosts/issues) nếu bạn gặp vấn đề.
+Báo lỗi tại [đây](https://github.com/kherio/HostSentinel/issues) nếu bạn gặp vấn đề.
 
-Bạn cũng có thể [Pull requests](https://github.com/bindhosts/bindhosts/pulls), chúng tôi luôn hoan nghênh!
+Bạn cũng có thể [Pull requests](https://github.com/kherio/HostSentinel/pulls), chúng tôi luôn hoan nghênh!

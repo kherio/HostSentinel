@@ -4,26 +4,31 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 2.4.0 (HostSentinel)
+- module: renamed everything to HostSentinel (module id, data folder, scripts); installing over an older version migrates lists, settings, cache and schedule and retires the previous module
+- module: removed the third party companion app installer and the translation bundle downloader
+- webui: Allow button next to every domain in the network monitor
+- webui: new Hosts tab with filter chips (All, Sources, Allowed, Blocked, Rules), counters and an empty state
 ### 2.3.1 (HostSentinel)
-- release: the zip is now published as HostSentinel.zip (bindhosts.zip is kept for older versions)
+- release: the zip is now published as HostSentinel.zip (HostSentinel.zip is kept for older versions)
 - scripts/update: more diagnostics while updating (download size, curl and installer exit codes)
 - webui: hosts rows are cards with a menu (edit, enable/disable, copy, delete); Home status card is tinted by state
 - docs: README lists the improvements over upstream
 ### 2.3.0 (HostSentinel)
-- scripts/bindhosts: sources are downloaded in parallel (up to 6 at once) and cleaned in their own job
-- scripts/bindhosts: conditional downloads (If-Modified-Since, gzip) with a local cache; a failed source falls back to its cached copy
-- scripts/bindhosts: skip the rebuild when no source or local list changed
+- scripts/HostSentinel: sources are downloaded in parallel (up to 6 at once) and cleaned in their own job
+- scripts/HostSentinel: conditional downloads (If-Modified-Since, gzip) with a local cache; a failed source falls back to its cached copy
+- scripts/HostSentinel: skip the rebuild when no source or local list changed
 - webui: hosts page search + single Add dialog, switches and per-source domain counts; Allow/Block from Home search; auto-update switch with next run
-- scripts/bindhosts: new --blacklist <domain>; per-source stats for the webui
+- scripts/HostSentinel: new --blacklist <domain>; per-source stats for the webui
 - webui: hosts page no longer builds shell commands from raw input
 ### 2.2.0 (HostSentinel)
 - scripts/update: new update detector and updater (--check-update, --update), sha256 verified, only from this repo's releases
 - scripts/update: canary builds now come from the repo's `canary` pre-release instead of nightly.link
-- scripts/bindhosts: sanitize downloaded hosts (curl -f, only valid `ip host` lines kept)
-- scripts/bindhosts: write the hosts file in one go, clear stale temp files, no globbing on user lists
-- scripts/bindhosts: --force-update (and cron) no longer run next to another instance
-- scripts/bindhosts: exact matching for --whitelist and --query
-- scripts/bindhosts: fix tcpdump probe, restore hosts on ctrl+c
+- scripts/HostSentinel: sanitize downloaded hosts (curl -f, only valid `ip host` lines kept)
+- scripts/HostSentinel: write the hosts file in one go, clear stale temp files, no globbing on user lists
+- scripts/HostSentinel: --force-update (and cron) no longer run next to another instance
+- scripts/HostSentinel: exact matching for --whitelist and --query
+- scripts/HostSentinel: fix tcpdump probe, restore hosts on ctrl+c
 - scripts/post-fs-data: fix MODPATH, tolerate missing denylist_enforce
 - scripts/service: unified crond start, no self-disable on a transient unwritable hosts, link guard on Magisk
 - scripts/uninstall: define APP_PACKAGE, stop our crond
@@ -38,9 +43,9 @@ Systemless hosts for APatch, KernelSU and Magisk
 
 ### 2.1.4
 - scripts/service: fix module.prop edit
-- scripts/bindhosts: handle bad curl env
+- scripts/HostSentinel: handle bad curl env
 - webui: multiple host render on show (#206)
-- scripts/bindhosts: drop curl -Z usage
+- scripts/HostSentinel: drop curl -Z usage
 - webui/locales: updates
 
 ### 2.1.3
@@ -62,7 +67,7 @@ Systemless hosts for APatch, KernelSU and Magisk
 
 ### 2.1.1
 - scripts/post-fs-data: reorder rules for ksun ksuv3 migration
-- scripts/bindhosts: ignore comments inline after entry
+- scripts/HostSentinel: ignore comments inline after entry
 - scripts/post-fs-data: move metamodule-capable APatch to mode 2
 - webui/home: setup link only when file not found
 - scripts/service: pre-calc module.prop values
@@ -71,13 +76,13 @@ Systemless hosts for APatch, KernelSU and Magisk
 ### 2.1.0
 - module: remove skip_mount content
 - webui/js: Use WebUI X API for Intent (#158)
-- scripts/bindhosts: force kill old bindhosts instance
+- scripts/HostSentinel: force kill old HostSentinel instance
 - webui: append mode options dynamically
 - Documentation: update ZygiskNext information
 
 ### 2.0.9
 - webui/js: fix mirror link not loading
-- scripts/bindhosts: update translation bundle when installing canary
+- scripts/HostSentinel: update translation bundle when installing canary
 - webui: rework prompt message
 - webui/js: use crowdin branch for documentation
 - webui/js: fix multiple event listener
@@ -98,10 +103,10 @@ Systemless hosts for APatch, KernelSU and Magisk
 - webui: add support for right-to-left language
 - webui: new color scheme, refactored ui
 - webui: new button to update to latest canary version in 'more' page
-- webui: better custom background support. custom.css will not be updated if you're upgrading from an older version, please extract from zip and replace manually if needed. [detail](https://github.com/bindhosts/bindhosts/blob/master/Documentation/customize.md)
+- webui: better custom background support. custom.css will not be updated if you're upgrading from an older version, please extract from zip and replace manually if needed. [detail](https://github.com/kherio/HostSentinel/blob/master/Documentation/customize.md)
 - scripts: custom.txt now support 'disable|' prefix to disable specific host. This feature is also available in webui.
-- translation: use Crowdin for translation service. [detail](https://github.com/bindhosts/bindhosts/blob/master/Documentation/localize.md)
-- translation: new language: French, Portuguese (Brazilian). [contributor](https://github.com/bindhosts/bindhosts/blob/master/webui/locales/CONTRIBUTOR.md)
+- translation: use Crowdin for translation service. [detail](https://github.com/kherio/HostSentinel/blob/master/Documentation/localize.md)
+- translation: new language: French, Portuguese (Brazilian). [contributor](https://github.com/kherio/HostSentinel/blob/master/webui/locales/CONTRIBUTOR.md)
 
 ### 2.0.6
 - webui/js: remove unnecessary line when no custom hosts
@@ -140,8 +145,8 @@ Systemless hosts for APatch, KernelSU and Magisk
 - webui: MMRL: monet color scheme support, fixed hosts query issue, better overall UI.
 - webui: add mirror link to built-in docs.
 - webui: refine tablet UI.
-- webui: add bindhosts config export/restore feature.
-- webui: add custom.css and custom background support for webui customization, refer to [customization guide](https://github.com/bindhosts/bindhosts/blob/master/Documentation/customize.md).
+- webui: add HostSentinel config export/restore feature.
+- webui: add custom.css and custom background support for webui customization, refer to [customization guide](https://github.com/kherio/HostSentinel/blob/master/Documentation/customize.md).
 - webui: add force update hosts button.
 - webui: more minor improvement.
 - scripts: MKSU: notmpfs also implies nomount.
@@ -171,7 +176,7 @@ Systemless hosts for APatch, KernelSU and Magisk
 - webui: optimize
 - webui/css: better input box styling
 - webui/js: su -> sh
-- scripts/bindhosts: use persistent dir for cron logs
+- scripts/HostSentinel: use persistent dir for cron logs
 
 ### 1.9.7
 - scripts: add /dev as tmpfs dir
@@ -188,22 +193,22 @@ Systemless hosts for APatch, KernelSU and Magisk
 
 ### 1.9.4
 - scripts/service: kstat spoofing on mode 1
-- scripts/bindhosts: prevent hosts file deadlock
-- scripts/bindhosts: opt prompt
+- scripts/HostSentinel: prevent hosts file deadlock
+- scripts/HostSentinel: opt prompt
 
 ### 1.9.3
 - scripts: drop susfs_clone_perm
-- scripts/bindhosts: implement query
-- scripts/bindhosts: adblock: insert newline after every download
+- scripts/HostSentinel: implement query
+- scripts/HostSentinel: adblock: insert newline after every download
 
 ### 1.9.2
 - webui: optimize ui
 - scripts: proper hosts module disabler function
-- scripts/bindhosts: adblock: filter out "!"
-- scripts/bindhosts: revert parallel downloads due to race condition
+- scripts/HostSentinel: adblock: filter out "!"
+- scripts/HostSentinel: revert parallel downloads due to race condition
 
 ### 1.9.1
-- scripts/bindhosts: quick reset/restore
+- scripts/HostSentinel: quick reset/restore
 - webui/html: optimize input experience
 - webui/locales: greek translation
 
@@ -213,7 +218,7 @@ Systemless hosts for APatch, KernelSU and Magisk
 
 ### 1.8.9
 - webui/locales: spanish translation
-- scripts/bindhosts: concurrent source downloads
+- scripts/HostSentinel: concurrent source downloads
 - scripts/service: mode 1 fixups
 
 ### 1.8.8
@@ -246,25 +251,25 @@ Systemless hosts for APatch, KernelSU and Magisk
 - webui/css: center toggle vertically
 
 ### 1.8.3
-- scripts/bindhosts: custom-cron input validation
+- scripts/HostSentinel: custom-cron input validation
 - scripts/action: fixups for recent mmrl
 - scripts: lots of small optimizations
 
 ### 1.8.2
-- scripts/bindhosts: partial custom-cron validation
-- scripts/bindhosts: simple tcpdump wrapper
+- scripts/HostSentinel: partial custom-cron validation
+- scripts/HostSentinel: simple tcpdump wrapper
 - webui: minor ui adjust
-- scripts/bindhosts: bindhosts --action
+- scripts/HostSentinel: HostSentinel --action
 
 ### 1.8.1
 - webui: add cron toggle
-- module: add bindhosts onto $PATH (Magisk)
-- scripts/bindhosts: proper cron support
+- module: add HostSentinel onto $PATH (Magisk)
+- scripts/HostSentinel: proper cron support
 
 ### 1.8.0
-- scripts/bindhosts: add bindhosts onto $PATH (APatch / KernelSU)
+- scripts/HostSentinel: add HostSentinel onto $PATH (APatch / KernelSU)
 - scripts/action: add exec time stat
-- scripts/bindhosts: backend optimizations, lots of it
+- scripts/HostSentinel: backend optimizations, lots of it
 - webui: change toggle position
 - webui: fix element overflow
 
@@ -347,7 +352,7 @@ Systemless hosts for APatch, KernelSU and Magisk
 - WebUI on supported managers - c/o KOWX712
 
 ### 1.5.6s / 1.5.6c
-- /data/adb/bindhosts migration
+- /data/adb/HostSentinel migration
 
 ### 1.5.5s / 1.5.5c
 - hosuekeeping stuff / script optimizations / fixups

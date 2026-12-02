@@ -32,6 +32,51 @@ async function loadFile(fileType) {
  * @returns {void}
  */
 let sourceStats = {};
+let activeFilter = 'all', searchQuery = '';
+const listCounts = {};
+const GROUPS = {
+    sources: ['sources'],
+    allow: ['sources_whitelist', 'whitelist'],
+    block: ['blacklist'],
+    rules: ['custom', 'import_custom']
+};
+
+/**
+ * Show only the sections matching the chip filter and the search text,
+ * hide empty ones and keep the chip counters up to date
+ */
+function refreshVisibility() {
+    const q = searchQuery.trim().toLowerCase();
+    let visibleBoxes = 0;
+    document.querySelectorAll('#page-hosts .box').forEach(box => {
+        const list = box.querySelector('[id$="-list"]');
+        const type = list?.id.replace(/-list$/, '');
+        const group = Object.keys(GROUPS).find(g => GROUPS[g].includes(type));
+        const rows = box.querySelectorAll('.scrollable-list');
+        let matches = 0;
+        rows.forEach(row => {
+            const match = !q || row.textContent.toLowerCase().includes(q);
+            row.style.display = match ? '' : 'none';
+            if (match) matches++;
+        });
+        box.querySelectorAll('md-divider, .show-more-item').forEach(d => { d.style.display = q ? 'none' : ''; });
+        const inFilter = activeFilter === 'all' || activeFilter === group;
+        // the import box is an action, it stays visible under "rules"
+        const hasContent = type === 'import_custom' ? !q : (rows.length > 0 && matches > 0);
+        const show = inFilter && hasContent;
+        box.style.display = show ? '' : 'none';
+        if (show) visibleBoxes++;
+    });
+    document.getElementById('hosts-empty').hidden = visibleBoxes > 0;
+    document.querySelectorAll('#hosts-chips .chip').forEach(chip => {
+        const f = chip.dataset.filter;
+        const span = chip.querySelector('span');
+        if (!span.dataset.base) span.dataset.base = span.textContent;
+        const count = f === 'all' ? null : GROUPS[f].filter(t => t !== 'import_custom').reduce((n, t) => n + (listCounts[t] || 0), 0);
+        span.textContent = count ? `${span.dataset.base} ${count}` : span.dataset.base;
+        chip.classList.toggle('active', f === activeFilter);
+    });
+}
 
 const MENU_ICONS = {
     edit: 'M200-200h57l391-391-57-57-391 391v57Zm-80 80v-170l528-527q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L290-120H120Z',
@@ -93,7 +138,7 @@ function openRowMenu(anchor, items) {
     setTimeout(() => document.addEventListener('click', close, true), 0);
 }
 
-/** Load per-source stats written by bindhosts.sh: "<count> <url>" per line, -1 = failed */
+/** Load per-source stats written by HostSentinel.sh: "<count> <url>" per line, -1 = failed */
 async function loadSourceStats() {
     sourceStats = {};
     const text = await fetchText('link/PERSISTENT_DIR/source_stats', `${basePath}/source_stats`).catch(() => "");
@@ -287,9 +332,12 @@ function displayHostsList(lines, fileType) {
                     listElement.appendChild(document.createElement("md-divider"));
                 }
             });
+            refreshVisibility();
         };
     }
 
+    listCounts[fileType] = lines.filter(l => l.trim()).length;
+    refreshVisibility();
 }
 
 /**
@@ -435,34 +483,23 @@ function setupToolbar() {
         if (await handleAdd(type, ADD_TYPES[type].fail, input.value)) dialog.close();
     });
 
-    // Search: filter rows in every list and hide boxes without matches
+    // Search and chip filters
     const search = document.getElementById('hosts-search');
     search.placeholder = getString('hosts_search');
-    search.addEventListener('input', () => {
-        const q = search.value.trim().toLowerCase();
-        document.querySelectorAll('.body-content .box').forEach(box => {
-            const rows = box.querySelectorAll('.scrollable-list');
-            let visible = 0;
-            rows.forEach(row => {
-                const match = !q || row.textContent.toLowerCase().includes(q);
-                row.style.display = match ? '' : 'none';
-                if (match) visible++;
-            });
-            box.querySelectorAll('md-divider').forEach(d => { d.style.display = q ? 'none' : ''; });
-            box.querySelectorAll('.show-more-item').forEach(d => { d.style.display = q ? 'none' : ''; });
-            box.style.display = (q && rows.length && !visible) ? 'none' : '';
-        });
+    search.addEventListener('input', () => { searchQuery = search.value; refreshVisibility(); });
+    document.querySelectorAll('#hosts-chips .chip').forEach(chip => {
+        chip.onclick = () => { activeFilter = chip.dataset.filter; refreshVisibility(); };
     });
 }
 
 let actionRunning = false, isTerminalOpen = false;
 
 /**
- * Run bindhosts.sh with and display output in fake terminal
- * @param {String} args - argument for bindhosts.sh
+ * Run HostSentinel.sh with and display output in fake terminal
+ * @param {String} args - argument for HostSentinel.sh
  * @returns {Promise<void>}
  */
-function runBindhosts(args) {
+function runHostSentinel(args) {
     const terminal = document.getElementById('action-terminal');
     const terminalContent = document.getElementById('action-terminal-content');
     const backButton = document.querySelector('.back-button');
@@ -475,7 +512,7 @@ function runBindhosts(args) {
     if (!actionRunning) {
         actionRunning = true;
         terminalContent.innerHTML = '';
-        const output = spawn("sh", [`${moduleDirectory}/bindhosts.sh`, `${args}`]);
+        const output = spawn("sh", [`${moduleDirectory}/HostSentinel.sh`, `${args}`]);
         output.stdout.on('data', (data) => appendOutput(data));
         output.stderr.on('data', (data) => appendOutput(data));
         output.on('exit', () => {
@@ -842,8 +879,8 @@ export function mount() {
     const forceUpdateButton = document.getElementById('force-update-btn');
     const importBtn = document.getElementById("import-custom-button");
 
-    actionBtn.onclick = () => runBindhosts("--action");
-    forceUpdateButton.onclick = () => runBindhosts("--force-update");
+    actionBtn.onclick = () => runHostSentinel("--action");
+    forceUpdateButton.onclick = () => runHostSentinel("--force-update");
     importBtn.onclick = () => importCustomHost();
 }
 

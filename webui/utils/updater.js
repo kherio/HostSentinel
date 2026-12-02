@@ -2,10 +2,10 @@ import { exec, spawn } from 'kernelsu-alt';
 import { moduleDirectory, basePath, showPrompt, reboot } from './util.js';
 import { getString } from './language.js';
 
-const script = `${moduleDirectory}/bindhosts.sh`;
+const script = `${moduleDirectory}/HostSentinel.sh`;
 
 /**
- * Read the result of the last update check (written by bindhosts.sh --check-update)
+ * Read the result of the last update check (written by HostSentinel.sh --check-update)
  * @returns {Promise<{available: boolean, version: string, code: number, checked: number}|null>}
  */
 export async function readUpdateStatus() {
@@ -38,9 +38,9 @@ export async function checkForUpdate(force = false) {
 let running = false;
 
 /**
- * Run bindhosts.sh with arguments and stream the output into the run dialog
+ * Run HostSentinel.sh with arguments and stream the output into the run dialog
  * @param {string} title - Dialog title
- * @param {string[]} args - Arguments for bindhosts.sh
+ * @param {string[]} args - Arguments for HostSentinel.sh
  * @param {Object} [env] - Extra environment variables
  * @returns {Promise<{code: number, output: string}>}
  */

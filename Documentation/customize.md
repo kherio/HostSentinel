@@ -1,6 +1,6 @@
 # WebUI customization
 
-- Configuration path: `/data/adb/bindhosts/.webui_config`
+- Configuration path: `/data/adb/HostSentinel/.webui_config`
 
 ## Custom Styling
 

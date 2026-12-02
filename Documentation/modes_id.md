@@ -1,7 +1,7 @@
-# mode operasi bindhosts
+# mode operasi HostSentinel
 
 - Ini adalah mode operasi yang saat ini didefinisikan yang diperiksa secara otomatis atau diaktifkan secara manual oleh pengguna
-- Anda dapat mengubah mode operasi dengan mengakses [opsi pengembang](https://github.com/bindhosts/bindhosts/issues/10#issue-2703531116).
+- Anda dapat mengubah mode operasi dengan mengakses [opsi pengembang](https://github.com/kherio/HostSentinel/issues/10#issue-2703531116).
 
 #### Daftar istilah
 
@@ -43,7 +43,7 @@
 
 ## mode=2
 
-### standar bindhosts
+### standar HostSentinel
 
 - mount --bind
 - **Kompatibilitas tertinggi**
@@ -63,7 +63,7 @@
 - pengalihan /system/etc/hosts di dalam kernel untuk uid 0
 - Hanya APatch, memerlukan KPM hosts_file_redirect
   - [hosts_file_redirect](https://github.com/AndroidPatch/kpm/blob/main/src/hosts_file_redirect/)
-  - [Panduan Cara](https://github.com/bindhosts/bindhosts/issues/3)
+  - [Panduan Cara](https://github.com/kherio/HostSentinel/issues/3)
 - TIDAK berfungsi pada semua pengaturan, tidak menentu
 - Tidak ada kompatibilitas Adaway
 - Penyembunyian: metode yang bagus jika BERHASIL

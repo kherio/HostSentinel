@@ -33,9 +33,9 @@
     <string name="control_panel_add_language">新增語言</string>
     <string name="control_panel_get_tiles">獲取快速設定（QS）磁帖</string>
     <string name="control_panel_installing">正在安裝...</string>
-    <string name="control_panel_installed">安裝完成, 請授予 BindHosts app SU 權限</string>
+    <string name="control_panel_installed">安裝完成, 請授予 HostSentinel app SU 權限</string>
     <string name="control_panel_download_fail">下載失敗，請檢查您的網路</string>
-    <string name="control_panel_install_fail">安裝失敗，請到 /sdcard/Download/bindhosts-app 手動安裝</string>
+    <string name="control_panel_install_fail">安裝失敗，請到 /sdcard/Download/HostSentinel-app 手動安裝</string>
     <string name="control_panel_module_update">模組更新</string>
     <string name="control_panel_update_true">已開啟模組更新</string>
     <string name="control_panel_update_false">已關閉模組更新</string>
@@ -116,7 +116,7 @@
     <string name="backup_restore_restore">復原配置</string>
     <string name="backup_restore_exported">配置已儲存至 %s</string>
     <string name="backup_restore_export_fail">配置匯出失敗</string>
-    <string name="backup_restore_invalid_config">無效的 bindhosts 配置</string>
+    <string name="backup_restore_invalid_config">無效的 HostSentinel 配置</string>
     <string name="backup_restore_restored">配置復原成功</string>
     <string name="backup_restore_restore_fail">配置復原失敗</string>
 </resources>

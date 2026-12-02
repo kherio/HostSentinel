@@ -12,7 +12,7 @@ APatch Legacy tidak disarankan karena potensi masalah. Namun, Anda dapat mencoba
 
 - kecualikan modifikasi + salah satu dari NeoZygisk, ReZygisk ATAU fitur hanya unmount milik ZygiskNext
 - ATAU Anda dapat memasang NoHello atau Zygisk Assistant
-- meskipun ini tidak disarankan lagi, Anda masih dapat mencoba menggunakan kpm hosts_file_redirect. [Tutorial](https://github.com/bindhosts/bindhosts/issues/3)
+- meskipun ini tidak disarankan lagi, Anda masih dapat mencoba menggunakan kpm hosts_file_redirect. [Tutorial](https://github.com/kherio/HostSentinel/issues/3)
 - jika hosts_file_redirect gagal, pasang [ZN-hostsredirect](https://github.com/aviraxp/ZN-hostsredirect/releases)
 
 ## KernelSU
@@ -50,7 +50,7 @@ Penyembunyian di Magisk (dan klon, Alpha, Kitsune) seharusnya berfungsi sebagaim
 - Mengapa ini dibutuhkan?
   - beberapa deteksi root sekarang menyertakan dan memeriksa berkas hosts yang dimodifikasi.
 - Bagaimana cara memeriksa deteksi nya?
-  - Baca [cara memeriksa deteksi](https://github.com/bindhosts/bindhosts/issues/4)
+  - Baca [cara memeriksa deteksi](https://github.com/kherio/HostSentinel/issues/4)
 - Bagaimana cara saya berpindah ke bind mount pada APatch?
   - dapatkan [rilis terbaru](https://github.com/bmax121/APatch/releases/latest)
 

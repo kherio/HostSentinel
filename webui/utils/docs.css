@@ -72,3 +72,6 @@ body.editor-active .file-name-editor {
     margin: 0;
     font-family: monospace;
 }
+
+.tcpdump-allow { flex-shrink: 0; margin-inline-start: auto; border: 1px solid var(--md-sys-color-outline); background: transparent; color: var(--md-sys-color-primary); border-radius: 12px; padding: 2px 10px; font-size: 0.75em; font-family: inherit; }
+.tcpdump-allow.done, .tcpdump-allow:disabled { opacity: 0.6; }

@@ -1,12 +1,12 @@
 #!/bin/sh
 PATH=/data/adb/ap/bin:/data/adb/ksu/bin:/data/adb/magisk:/data/data/com.termux/files/usr/bin:$PATH
-MODDIR="/data/adb/modules/bindhosts"
-PERSISTENT_DIR="/data/adb/bindhosts"
+MODDIR="/data/adb/modules/HostSentinel"
+PERSISTENT_DIR="/data/adb/HostSentinel"
 . $MODDIR/utils.sh
 . $MODDIR/mode.sh
 
-# bindhosts.sh
-# bindhosts' processing backend
+# HostSentinel.sh
+# HostSentinel' processing backend
 
 # grab own info (version)
 versionCode=$(grep versionCode $MODDIR/module.prop | sed 's/versionCode=//g' )
@@ -16,8 +16,8 @@ rwdir=$MODDIR
 [ -w /dev ] && rwdir=/dev
 
 if [ -z "$WEBUI_QUIET" ]; then
-	echo "[+] bindhosts v$versionCode"
-	echo "[%] bindhosts.sh"
+	echo "[+] HostSentinel v$versionCode"
+	echo "[%] HostSentinel.sh"
 	echo "[%] standalone hosts-based-adblocking implementation"
 	echo "[%] mode: $operating_mode | rwdir: $rwdir "
 fi
@@ -31,7 +31,7 @@ fi
 
 # just in case user deletes them
 # persistence
-[ ! -d /data/adb/bindhosts ] && mkdir -p $PERSISTENT_DIR
+[ ! -d /data/adb/HostSentinel ] && mkdir -p $PERSISTENT_DIR
 files="custom.txt blacklist.txt sources.txt whitelist.txt"
 for i in $files ; do
 	# if file doesnt exist, write dummy
@@ -265,7 +265,7 @@ custom_cron() {
 	# run crond
 	run_crond
 	# add entry
-	echo "$1 sh $MODDIR/bindhosts.sh --force-update > $PERSISTENT_DIR/bindhosts_cron.log 2>&1 &" | busybox crontab -c $PERSISTENT_DIR/crontabs -
+	echo "$1 sh $MODDIR/HostSentinel.sh --force-update > $PERSISTENT_DIR/HostSentinel_cron.log 2>&1 &" | busybox crontab -c $PERSISTENT_DIR/crontabs -
 	echo "[>] $(head -n1 $PERSISTENT_DIR/crontabs/root) " 
 	echo "[!] make sure entry is correct!"
 	echo "[+] crontab entry added!"
@@ -275,7 +275,7 @@ enable_cron() {
 	# run crond
 	run_crond
 	# add entry
-	echo "0 10 * * * sh $MODDIR/bindhosts.sh --force-update > $PERSISTENT_DIR/bindhosts_cron.log 2>&1 &" | busybox crontab -c $PERSISTENT_DIR/crontabs -
+	echo "0 10 * * * sh $MODDIR/HostSentinel.sh --force-update > $PERSISTENT_DIR/HostSentinel_cron.log 2>&1 &" | busybox crontab -c $PERSISTENT_DIR/crontabs -
 	echo "[>] $(head -n1 $PERSISTENT_DIR/crontabs/root) " 
 	echo "[+] crontab entry added!"
 }
@@ -284,13 +284,13 @@ disable_cron() {
 	# kill busybox crond that we enabled
 	for i in $(busybox pidof busybox); do 
 		# super leet gamma knife
-		grep -q "bindhosts" "/proc/$i/cmdline" > /dev/null 2>&1 && {
+		grep -q "HostSentinel" "/proc/$i/cmdline" > /dev/null 2>&1 && {
 		echo "[x] killing pid $i"
 		busybox kill -9 "$i"
 		}
 	done
 	# clean entry
-	if grep -q "bindhosts.sh" $PERSISTENT_DIR/crontabs/root > /dev/null 2>&1; then
+	if grep -q "HostSentinel.sh" $PERSISTENT_DIR/crontabs/root > /dev/null 2>&1; then
 		rm -rf $PERSISTENT_DIR/crontabs
 		echo "[x] crontab entry removed!"
 	else
@@ -451,7 +451,7 @@ adblock() {
 	# make sure tempwhitelist isnt empty
 	# or it will grep out nothingness from everything
 	# which actually greps out everything.
-	echo "256.256.256.256 bindhosts" > "$rwdir/tempwhitelist"
+	echo "256.256.256.256 HostSentinel" > "$rwdir/tempwhitelist"
 	set -f # whitelist entries may contain * or ?
 	i=0
 	for url in $(sed 's/#.*//' $PERSISTENT_DIR/sources_whitelist.txt | grep http) ; do
@@ -488,16 +488,16 @@ adblock() {
 		echo "$versionCode"
 	} | cksum | cut -d' ' -f1,2 )
 	cp "$rwdir/source_stats" "$PERSISTENT_DIR/source_stats" 2>/dev/null
-	if [ "$build_sig" = "$(cat "$PERSISTENT_DIR/.build_sig" 2>/dev/null)" ] && [ "$(tail -n 1 "$target_hostsfile" 2>/dev/null)" = "# bindhosts v$versionCode" ]; then
+	if [ "$build_sig" = "$(cat "$PERSISTENT_DIR/.build_sig" 2>/dev/null)" ] && [ "$(tail -n 1 "$target_hostsfile" 2>/dev/null)" = "# HostSentinel v$versionCode" ]; then
 		echo "[+] hosts already up to date, nothing to rebuild"
 		rm -f "$rwdir/temphosts" "$rwdir/tempwhitelist" "$rwdir/remote_whitelist" "$rwdir/newhosts"
 		return
 	fi
 	# temphosts is already sanitized, sort uniq then grep out whitelist.txt from it
-	# no need to -x on grep, allow wildmatches! bindhosts/issue #112
+	# no need to -x on grep, allow wildmatches! HostSentinel/issue #112
 	sort -u "$rwdir/temphosts" | grep -Fvf "$rwdir/tempwhitelist" >> "$rwdir/newhosts"
 	# mark it, will be read by service.sh to deduce
-	echo "# bindhosts v$versionCode" >> "$rwdir/newhosts"
+	echo "# HostSentinel v$versionCode" >> "$rwdir/newhosts"
 	# cat and not mv, the target may be a bind mount source
 	cat "$rwdir/newhosts" > $target_hostsfile
 	echo "$build_sig" > "$PERSISTENT_DIR/.build_sig"
@@ -513,7 +513,7 @@ reset() {
         sed -i "s/^description=.*/$string/g" $MODDIR/module.prop
         echo "[+] hosts file reset!"
         # reset state
-        rm $PERSISTENT_DIR/bindhosts_state > /dev/null 2>&1
+        rm $PERSISTENT_DIR/HostSentinel_state > /dev/null 2>&1
 }
 
 run() {
@@ -527,9 +527,9 @@ run() {
 	string="description=status: active ✅ | blocked: $blocked 🚫 | custom: $custom 🤖 $helper_mode"
 	sed -i "s/^description=.*/$string/g" $MODDIR/module.prop
 	# ready for reset again
-	(cat $PERSISTENT_DIR/*.txt; date +%F) | busybox crc32 > $PERSISTENT_DIR/bindhosts_state
+	(cat $PERSISTENT_DIR/*.txt; date +%F) | busybox crc32 > $PERSISTENT_DIR/HostSentinel_state
 	# cleanup
-	rm -f "$rwdir/remote_whitelist" "$rwdir/temphosts" "$rwdir/tempwhitelist" "$rwdir/newhosts" "$rwdir/source_stats" "$PERSISTENT_DIR/bindhosts_backup" > /dev/null 2>&1
+	rm -f "$rwdir/remote_whitelist" "$rwdir/temphosts" "$rwdir/tempwhitelist" "$rwdir/newhosts" "$rwdir/source_stats" "$PERSISTENT_DIR/HostSentinel_backup" > /dev/null 2>&1
 }
 
 # adaway is installed and hosts are modified by adaway, dont overthrow
@@ -547,18 +547,18 @@ pm path org.adaway > /dev/null 2>&1 && grep -q "generated by AdAway" /system/etc
 }
 
 quick_reset_restore () {
-	if [ -f $PERSISTENT_DIR/bindhosts_backup ]; then
-		# force an update if bindhosts_backup == target_hostsfile
+	if [ -f $PERSISTENT_DIR/HostSentinel_backup ]; then
+		# force an update if HostSentinel_backup == target_hostsfile
 		# this can happen when hosts file got updated to blank
 		# and user will just be reset/restoring hosts with a blank file
-		if [ "$(busybox head -n -1 $PERSISTENT_DIR/bindhosts_backup | busybox crc32 )" = "$(cat $target_hostsfile | busybox crc32 )" ]; then
+		if [ "$(busybox head -n -1 $PERSISTENT_DIR/HostSentinel_backup | busybox crc32 )" = "$(cat $target_hostsfile | busybox crc32 )" ]; then
 			run
-			rm -rf $rwdir/bindhosts_lockfile $PERSISTENT_DIR/bindhosts_backup > /dev/null 2>&1
+			rm -rf $rwdir/HostSentinel_lockfile $PERSISTENT_DIR/HostSentinel_backup > /dev/null 2>&1
 			exit 0
 		fi
 		echo "[+] restoring backed up hosts file!"
-		cat $PERSISTENT_DIR/bindhosts_backup > $target_hostsfile
-		rm $PERSISTENT_DIR/bindhosts_backup
+		cat $PERSISTENT_DIR/HostSentinel_backup > $target_hostsfile
+		rm $PERSISTENT_DIR/HostSentinel_backup
 		# store these as variables
 		# this way we dont do the grepping twice
 		custom=$( grep -vEc "0.0.0.0| localhost|#" $target_hostsfile)
@@ -568,7 +568,7 @@ quick_reset_restore () {
 		string="description=status: active ✅ | blocked: $blocked 🚫 | custom: $custom 🤖 $helper_mode"
 	else
 		echo "[+] backing up hosts file!"
-		cat $target_hostsfile > $PERSISTENT_DIR/bindhosts_backup
+		cat $target_hostsfile > $PERSISTENT_DIR/HostSentinel_backup
 		echo "[+] quick reset toggled!" 
 		# localhost
 		printf "127.0.0.1 localhost\n::1 localhost\n" > $target_hostsfile
@@ -584,23 +584,23 @@ quick_reset_restore () {
 # used by --force-update (cron too), --pause and --resume. unlike --action,
 # which toggles, these never kill a running instance
 locked_exec() {
-	if [ -f "$rwdir/bindhosts_lockfile" ]; then
-		locked_pid=$(cat "$rwdir/bindhosts_lockfile")
-		if [ -d "/proc/$locked_pid" ] && grep -q "bindhosts" "/proc/$locked_pid/cmdline" > /dev/null 2>&1; then
-			echo "[*] bindhosts is already running (pid $locked_pid), skipping"
+	if [ -f "$rwdir/HostSentinel_lockfile" ]; then
+		locked_pid=$(cat "$rwdir/HostSentinel_lockfile")
+		if [ -d "/proc/$locked_pid" ] && grep -q "HostSentinel" "/proc/$locked_pid/cmdline" > /dev/null 2>&1; then
+			echo "[*] HostSentinel is already running (pid $locked_pid), skipping"
 			return 1
 		fi
 	fi
-	echo $$ > "$rwdir/bindhosts_lockfile"
+	echo $$ > "$rwdir/HostSentinel_lockfile"
 	"$@"
 	locked_rc=$?
-	rm -f "$rwdir/bindhosts_lockfile" > /dev/null 2>&1
+	rm -f "$rwdir/HostSentinel_lockfile" > /dev/null 2>&1
 	return $locked_rc
 }
 
 # --pause: reset hosts but keep a backup, --resume puts it back
 pause_protection() {
-	if [ -f "$PERSISTENT_DIR/bindhosts_backup" ]; then
+	if [ -f "$PERSISTENT_DIR/HostSentinel_backup" ]; then
 		echo "[*] already paused"
 		return 0
 	fi
@@ -608,7 +608,7 @@ pause_protection() {
 }
 
 resume_protection() {
-	if [ -f "$PERSISTENT_DIR/bindhosts_backup" ]; then
+	if [ -f "$PERSISTENT_DIR/HostSentinel_backup" ]; then
 		# restores the backup (or updates if the backup is blank)
 		quick_reset_restore
 	else
@@ -623,25 +623,25 @@ action () {
 	# we implement a simple lockfile logic around here to
 	# prevent multiple instances.
 	# if the file is there and pid is still up then thats shady
-	if [ -f "$rwdir/bindhosts_lockfile" ]; then
-		bindhosts_old_pid=$(cat $rwdir/bindhosts_lockfile)
+	if [ -f "$rwdir/HostSentinel_lockfile" ]; then
+		HostSentinel_old_pid=$(cat $rwdir/HostSentinel_lockfile)
 		# now check and fucking kill old instance
-		if [ -d "/proc/$bindhosts_old_pid" ] && grep -q "bindhosts" "/proc/$bindhosts_old_pid/cmdline" >/dev/null 2>&1; then
-			echo "[*] bindhosts with pid: $bindhosts_old_pid is still running!"
-			busybox kill -9 $bindhosts_old_pid
-			echo "[*] killing $bindhosts_old_pid"
-			rm "$rwdir/bindhosts_lockfile" >/dev/null 2>&1
+		if [ -d "/proc/$HostSentinel_old_pid" ] && grep -q "HostSentinel" "/proc/$HostSentinel_old_pid/cmdline" >/dev/null 2>&1; then
+			echo "[*] HostSentinel with pid: $HostSentinel_old_pid is still running!"
+			busybox kill -9 $HostSentinel_old_pid
+			echo "[*] killing $HostSentinel_old_pid"
+			rm "$rwdir/HostSentinel_lockfile" >/dev/null 2>&1
 			exit 1
 		fi
 	fi
 	# now make sure its not there and write our own pid to it
-	rm "$rwdir/bindhosts_lockfile" >/dev/null 2>&1 ; echo $$ > "$rwdir/bindhosts_lockfile"
+	rm "$rwdir/HostSentinel_lockfile" >/dev/null 2>&1 ; echo $$ > "$rwdir/HostSentinel_lockfile"
 
 	# toggle start!
-	if [ -f $PERSISTENT_DIR/bindhosts_state ]; then
+	if [ -f $PERSISTENT_DIR/HostSentinel_state ]; then
 		# handle rule changes, add date change detect, I guess a change of 1 day to update is sane.
 		newhash=$( (cat $PERSISTENT_DIR/*.txt; date +%F) | busybox crc32 )
-		oldhash=$(cat $PERSISTENT_DIR/bindhosts_state)
+		oldhash=$(cat $PERSISTENT_DIR/HostSentinel_state)
 		if [ "$newhash" = "$oldhash" ]; then
 			if grep -q "generated by AdAway" /system/etc/hosts; then
 				# avoid quick reset when switching from AdAway
@@ -658,14 +658,14 @@ action () {
 			run
 		fi
 	else
-		# basically if no bindhosts_state and hosts file is marked just update, its a reinstall
-		grep -q "# bindhosts v" $target_hostsfile && echo "[+] update triggered!"
+		# basically if no HostSentinel_state and hosts file is marked just update, its a reinstall
+		grep -q "# HostSentinel v" $target_hostsfile && echo "[+] update triggered!"
 		# normal flow
 		run
 	fi
 
 	# cleanup lockfile
-	[ -f "$rwdir/bindhosts_lockfile" ] && rm "$rwdir/bindhosts_lockfile" > /dev/null 2>&1
+	[ -f "$rwdir/HostSentinel_lockfile" ] && rm "$rwdir/HostSentinel_lockfile" > /dev/null 2>&1
 }
 
 tcpdump_cleanup() {
@@ -673,7 +673,7 @@ tcpdump_cleanup() {
 	trap - INT TERM
 	echo ""
 	echo "[+] restoring hosts file"
-	[ -f "$PERSISTENT_DIR/bindhosts_backup" ] && quick_reset_restore
+	[ -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore
 	exit 0
 }
 
@@ -682,7 +682,7 @@ tcpdump_cleanup() {
 run_tcpdump () {
 	if command -v tcpdump > /dev/null 2>&1; then
 		# reset hosts
-		[ ! -f $PERSISTENT_DIR/bindhosts_backup ] && quick_reset_restore || reset
+		[ ! -f $PERSISTENT_DIR/HostSentinel_backup ] && quick_reset_restore || reset
 		echo "[+] restore hosts as needed"
 		echo "[+] make sure private dns is disabled!"
 		echo "[+] spawning tcpdump"
@@ -700,7 +700,7 @@ stop_tcpdump() {
 	for i in $(busybox pidof tcpdump); do
 		kill $i
 	done
-	[ -f $PERSISTENT_DIR/bindhosts_backup ] && quick_reset_restore
+	[ -f $PERSISTENT_DIR/HostSentinel_backup ] && quick_reset_restore
 }
 
 hosts_lastmod () {
@@ -716,7 +716,7 @@ hosts_query () {
 	shift
 	if [ -z "$1" ]; then 
 		echo "[!] empty query"
-		echo "[!] example usage: bindhosts --query doubleclick.net"
+		echo "[!] example usage: HostSentinel --query doubleclick.net"
 		return
 	fi
 	printf "Hosts \tDomain\n"
@@ -749,11 +749,11 @@ instant_blacklist() {
 		fi
 		grep -qxF -e "$domain" "$PERSISTENT_DIR/blacklist.txt" || echo "$domain" >> "$PERSISTENT_DIR/blacklist.txt"
 		grep -qxF -e "0.0.0.0 $domain" "$target_hostsfile" && continue
-		# keep the bindhosts marker as the last line
+		# keep the HostSentinel marker as the last line
 		{
-			grep -v '^# bindhosts v' "$target_hostsfile"
+			grep -v '^# HostSentinel v' "$target_hostsfile"
 			echo "0.0.0.0 $domain"
-			grep '^# bindhosts v' "$target_hostsfile"
+			grep '^# HostSentinel v' "$target_hostsfile"
 		} > "$rwdir/temphosts"
 		cat "$rwdir/temphosts" > "$target_hostsfile"
 		echo "[+] blocked $domain"
@@ -777,7 +777,7 @@ manager_install_zip() {
 		return 1
 	fi
 	# webui flag
-	[ -n "$KSU_WEBUI" ] && touch "$PERSISTENT_DIR/bindhosts_webui"
+	[ -n "$KSU_WEBUI" ] && touch "$PERSISTENT_DIR/HostSentinel_webui"
 	# read which manager
 	. "$PERSISTENT_DIR/root_manager.sh"
 	install_rc=0
@@ -800,20 +800,10 @@ manager_install_zip() {
 			;;
 	esac
 	# cleanup
-	rm -f "$PERSISTENT_DIR/bindhosts_webui"
+	rm -f "$PERSISTENT_DIR/HostSentinel_webui"
 	return $install_rc
 }
 
-update_locales() {
-	link1="https://raw.githubusercontent.com/bindhosts/bindhosts/bot/locales.zip"
-	error=0
-	echo "[+] downloading: $link1"
-	download "$link1" > "$rwdir/locales.zip"
-	[ -s "$rwdir/locales.zip" ] || error=1
-	[ "$error" -eq 0 ] && { unzip -o "$rwdir/locales.zip" -d "$MODDIR/webroot/locales" || error=1; }
-	rm -f "$rwdir/locales.zip"
-	[ "$error" -eq 0 ] || exit 1
-}
 
 ##### self update
 # updates are only ever fetched from this repo's GitHub releases, over https,
@@ -988,7 +978,6 @@ case "$1" in
 	--install-canary) install_latest_artifact; exit $? ;;
 	--check-update) check_update "$@"; exit $? ;;
 	--update) update_module; exit $? ;;
-	--update-locales) update_locales; exit;;
 	--setup-link) setup_link; exit;;
 	--help|*) show_help; exit ;;
 esac

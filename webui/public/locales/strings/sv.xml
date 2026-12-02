@@ -30,9 +30,9 @@
     <string name="control_panel_add_language">Lägg till ett språk</string>
     <string name="control_panel_get_tiles">Skaffa QS-tile</string>
     <string name="control_panel_installing">Installerar...</string>
-    <string name="control_panel_installed">Installerad, aktivera SU-behörighet för bindhosts-appen</string>
+    <string name="control_panel_installed">Installerad, aktivera SU-behörighet för HostSentinel-appen</string>
     <string name="control_panel_download_fail">Det gick inte att ladda ner, kontrollera din internetanslutning</string>
-    <string name="control_panel_install_fail">Det gick inte att installera, installera manuellt från /sdcard/Download/bindhosts-app</string>
+    <string name="control_panel_install_fail">Det gick inte att installera, installera manuellt från /sdcard/Download/HostSentinel-app</string>
     <string name="control_panel_module_update">Modulen uppdaterad</string>
     <string name="control_panel_update_true">Moduluppdatering aktiverad</string>
     <string name="control_panel_update_false">Moduluppdatering inaktiverad</string>
@@ -105,7 +105,7 @@
     <string name="backup_restore_restore">Återställ konfiguration</string>
     <string name="backup_restore_exported">Konfiguration sparad till %s</string>
     <string name="backup_restore_export_fail">Det gick inte att exportera konfiguration</string>
-    <string name="backup_restore_invalid_config">Ogiltig bindhosts-konfiguration</string>
+    <string name="backup_restore_invalid_config">Ogiltig HostSentinel-konfiguration</string>
     <string name="backup_restore_restored">Konfiguration återställd</string>
     <string name="backup_restore_restore_fail">Det gick inte att återställa konfigurationen</string>
 </resources>

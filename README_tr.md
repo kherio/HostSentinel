@@ -1,6 +1,6 @@
 [English](README.md) | [Deutsch](README_de.md) | [Español](README_es-ES.md) | [Français](README_fr.md) | [Bahasa Indonesia](README_id.md) | [Italiano](README_it.md) | [Русский](README_ru.md) | [Türkçe](README_tr.md) | [简体中文](README_zh-CN.md)
 
-# bindhosts
+# HostSentinel
 
 APatch, KernelSU ve Magisk için sistemsiz hosts dosyası
 
@@ -34,12 +34,12 @@ Tamamen bağımsız, kendi kendine güncellenen bir sistem.
 
 ## Bağlantılar
 
-- Buradan indirin: [burada](https://github.com/bindhosts/bindhosts/releases)
+- Buradan indirin: [burada](https://github.com/kherio/HostSentinel/releases)
 - Daha fazla kaynak mı arıyorsunuz? [burada](Documentation/sources.md)
 - Yerelleştirme [kılavuzu](Documentation/localize.md)
 
 ## Yardım ve Destek
 
-Sorunlarla karşılaşırsanız [burada](https://github.com/bindhosts/bindhosts/issues) bildirin.
+Sorunlarla karşılaşırsanız [burada](https://github.com/kherio/HostSentinel/issues) bildirin.
 
-[Pull request](https://github.com/bindhosts/bindhosts/pulls) her zaman memnuniyetle karşılanır.
+[Pull request](https://github.com/kherio/HostSentinel/pulls) her zaman memnuniyetle karşılanır.

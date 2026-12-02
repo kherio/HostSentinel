@@ -1,6 +1,6 @@
 [English](README.md) | [Deutsch](README_de.md) | [Español](README_es-ES.md) | [Français](README_fr.md) | [Bahasa Indonesia](README_id.md) | [Italiano](README_it.md) | [Русский](README_ru.md) | [Türkçe](README_tr.md) | [简体中文](README_zh-CN.md)
 
-# bindhosts
+# HostSentinel
 
 Hosts systemless untuk Apatch, KernelSU dan Magisk
 
@@ -34,12 +34,12 @@ Sepenuhnya mandiri, dapat memperbarui sendiri.
 
 ## Tautan
 
-- Unduh [disini](https://github.com/bindhosts/bindhosts/releases)
+- Unduh [disini](https://github.com/kherio/HostSentinel/releases)
 - Mencari lebih banyak sumber? [disini](Documentation/sources.md)
 - Lokalisasi [panduan](Documentation/localize.md)
 
 ## Bantuan dan Dukungan
 
-Laporkan [disini](https://github.com/bindhosts/bindhosts/issues) jika Anda menemui masalah apa pun.
+Laporkan [disini](https://github.com/kherio/HostSentinel/issues) jika Anda menemui masalah apa pun.
 
-[Pull requests](https://github.com/bindhosts/bindhosts/pulls) selalu diterima.
+[Pull requests](https://github.com/kherio/HostSentinel/pulls) selalu diterima.

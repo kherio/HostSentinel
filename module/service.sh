@@ -1,7 +1,7 @@
 #!/bin/sh
 PATH=/data/adb/ap/bin:/data/adb/ksu/bin:/data/adb/magisk:$PATH
-MODDIR="/data/adb/modules/bindhosts"
-PERSISTENT_DIR="/data/adb/bindhosts"
+MODDIR="/data/adb/modules/HostSentinel"
+PERSISTENT_DIR="/data/adb/HostSentinel"
 . $MODDIR/utils.sh
 . $MODDIR/mode.sh
 SUSFS_BIN=/data/adb/ksu/bin/ksu_susfs
@@ -12,7 +12,7 @@ helper_mode=""
 # reusable functions
 mount_bind() { 
 	# skip if hosts file is already bound
-	grep -q "bindhosts/system/etc/hosts /system/etc/hosts " /proc/self/mountinfo > /dev/null 2>&1 && return 0
+	grep -q "HostSentinel/system/etc/hosts /system/etc/hosts " /proc/self/mountinfo > /dev/null 2>&1 && return 0
 
 	mount --bind "$MODDIR/system/etc/hosts" /system/etc/hosts
 }
@@ -28,18 +28,18 @@ overlay_routine() {
 
 # operating modes
 normal_mount() {
-	echo "bindhosts: service.sh - mode normal_mount" >> /dev/kmsg
+	echo "HostSentinel: service.sh - mode normal_mount" >> /dev/kmsg
 }
 
 ksu_susfs_bind() { 
 	mount_bind
 	${SUSFS_BIN} add_try_umount '/system/etc/hosts' 1
-	echo "bindhosts: service.sh - mode ksu_susfs_bind" >> /dev/kmsg
+	echo "HostSentinel: service.sh - mode ksu_susfs_bind" >> /dev/kmsg
 }
 
-bindhosts() { 
+HostSentinel() { 
 	mount_bind
-	echo "bindhosts: service.sh - mode plain bindhosts" >> /dev/kmsg 
+	echo "HostSentinel: service.sh - mode plain HostSentinel" >> /dev/kmsg 
 }
 
 kernel_hostsredirect() {
@@ -50,7 +50,7 @@ kernel_hostsredirect() {
 		hosts_set_perm "$target_hostsfile"
 		}
 	helper_mode="| hosts_file_redirect 💉"
-	echo "bindhosts: service.sh - mode kernel_hostsredirect" >> /dev/kmsg
+	echo "HostSentinel: service.sh - mode kernel_hostsredirect" >> /dev/kmsg
 }
 
 zn_hostsredirect() {
@@ -62,24 +62,24 @@ zn_hostsredirect() {
 		hosts_set_perm "$target_hostsfile"
 		}
 	helper_mode="| ZN-hostsredirect 💉"
-	echo "bindhosts: service.sh - mode zn_hostsredirect" >> /dev/kmsg
+	echo "HostSentinel: service.sh - mode zn_hostsredirect" >> /dev/kmsg
 }
 
 ksu_susfs_open_redirect() {
 	# Newer susfs v2.1.0 uses uid_scheme as a third argument
 	# 2 = Effective for non-su processes
 	${SUSFS_BIN} add_open_redirect /system/etc/hosts "$MODDIR/system/etc/hosts" 2 || ${SUSFS_BIN} add_open_redirect /system/etc/hosts "$MODDIR/system/etc/hosts"
-	echo "bindhosts: service.sh - mode ksu_susfs_open_redirect" >> /dev/kmsg
+	echo "HostSentinel: service.sh - mode ksu_susfs_open_redirect" >> /dev/kmsg
 }
 
 ksu_source_mod() { 
 	mount_bind
-	echo "bindhosts: service.sh - mode ksu_source_mod" >> /dev/kmsg
+	echo "HostSentinel: service.sh - mode ksu_source_mod" >> /dev/kmsg
 }
 
 generic_overlay() {
 	overlay_routine
-	echo "bindhosts: service.sh - mode generic_overlay" >> /dev/kmsg
+	echo "HostSentinel: service.sh - mode generic_overlay" >> /dev/kmsg
 }
 
 ksu_susfs_overlay() {
@@ -87,7 +87,7 @@ ksu_susfs_overlay() {
 	${SUSFS_BIN} add_sus_mount /system/etc
 	${SUSFS_BIN} add_try_umount /system/etc 1
 	${SUSFS_BIN} add_try_umount /system/etc > /dev/null 2>&1 # ultra-legacy susfs
-	echo "bindhosts: service.sh - mode ksu_susfs_overlay" >> /dev/kmsg
+	echo "HostSentinel: service.sh - mode ksu_susfs_overlay" >> /dev/kmsg
 }
 
 ksu_susfs_bind_kstat() { 
@@ -96,13 +96,13 @@ ksu_susfs_bind_kstat() {
 	${SUSFS_BIN} update_sus_kstat '/system/etc/hosts'
 	${SUSFS_BIN} add_try_umount '/system/etc/hosts' 1
 	${SUSFS_BIN} add_try_umount '/system/etc/hosts' > /dev/null 2>&1 #legacy susfs
-	echo "bindhosts: service.sh - mode ksu_susfs_bind_kstat" >> /dev/kmsg
+	echo "HostSentinel: service.sh - mode ksu_susfs_bind_kstat" >> /dev/kmsg
 }
 
 ksud_kernel_umount() { 
 	mount_bind
 	/data/adb/ksud kernel umount add '/system/etc/hosts' --flags 2 > /dev/null 2>&1
-	echo "bindhosts: service.sh - mode ksud_kernel_umount" >> /dev/kmsg
+	echo "HostSentinel: service.sh - mode ksud_kernel_umount" >> /dev/kmsg
 }
 
 ##
@@ -110,7 +110,7 @@ ksud_kernel_umount() {
 case $operating_mode in
 	0) normal_mount ;;
 	1) ksu_susfs_bind ;;
-	2) bindhosts ;;
+	2) HostSentinel ;;
 	3) kernel_hostsredirect ;;
 	4) zn_hostsredirect ;;
 	5) ksu_susfs_open_redirect ;;
@@ -119,7 +119,7 @@ case $operating_mode in
 	8) ksu_susfs_overlay ;;
 	9) ksu_susfs_bind_kstat ;;
 	10) ksud_kernel_umount ;;
-	*) bindhosts ;; # catch invalid modes
+	*) HostSentinel ;; # catch invalid modes
 esac
 
 if [ "$KSU" = true ]; then
@@ -132,7 +132,7 @@ fi
 # this is optional and opt-in
 # service can rerun on soft reboot, ensure_crond never starts a second crond
 [ -d $PERSISTENT_DIR/crontabs ] && {
-	echo "bindhosts: service.sh - enabling crond" >> /dev/kmsg
+	echo "HostSentinel: service.sh - enabling crond" >> /dev/kmsg
 	ensure_crond
 }
 
@@ -144,8 +144,8 @@ if [ -z "$KSU" ] && [ -z "$APATCH" ]; then
 	magisktmp=""
 	[ -w /sbin ] && magisktmp=/sbin
 	[ -w /debug_ramdisk ] && magisktmp=/debug_ramdisk
-	# without a writable dir this would try to create /bindhosts
-	[ -n "$magisktmp" ] && ln -sf $MODDIR/bindhosts.sh "$magisktmp/bindhosts"
+	# without a writable dir this would try to create /HostSentinel
+	[ -n "$magisktmp" ] && ln -sf $MODDIR/HostSentinel.sh "$magisktmp/HostSentinel"
 fi
 
 ##################
@@ -158,27 +158,27 @@ if [ -w $target_hostsfile ] ; then
 	blocked_count=$(grep -c "0.0.0.0" $target_hostsfile )
 	custom_count=$( grep -vEc "0.0.0.0| localhost|#" $target_hostsfile )
 
-	grep -q "# bindhosts v" $target_hostsfile > /dev/null 2>&1 && bindhosts_enabled=true
+	grep -q "# HostSentinel v" $target_hostsfile > /dev/null 2>&1 && HostSentinel_enabled=true
 	grep -q "generated by AdAway" $target_hostsfile > /dev/null 2>&1 && adaway_enabled=true
 
-	echo "bindhosts: service.sh - active" >> /dev/kmsg
+	echo "HostSentinel: service.sh - active" >> /dev/kmsg
 	# writable hosts file aye? 
 	# tell the user we are ready
 	string="description=status: ready 🚀"
-	# readout if bindhosts.sh did something
-	[ "$bindhosts_enabled" = true ] && string="description=status: active ✅ | blocked: $blocked_count 🚫 | custom: $custom_count 🤖 $helper_mode"
+	# readout if HostSentinel.sh did something
+	[ "$HostSentinel_enabled" = true ] && string="description=status: active ✅ | blocked: $blocked_count 🚫 | custom: $custom_count 🤖 $helper_mode"
 	# read out if Adaway did something 
 	[ "$adaway_enabled" = true ] && string="description=status: active ✅ | 🛑 AdAway 🕊️"
 else
 	# do not disable ourselves, a target that is not writable yet at boot
-	# can be transient. the status tells the user and bindhosts.sh retries
+	# can be transient. the status tells the user and HostSentinel.sh retries
 	string="description=status: failed 😭 needs correction 💢"
 fi
 
 # do not bother updating if generated string is the same
 desc_current=$(grep "^description=" "$MODDIR/module.prop")
 if [ "$desc_current" = "$string" ]; then
-	# echo "bindhosts: same shit. skip update" >> /dev/kmsg
+	# echo "HostSentinel: same shit. skip update" >> /dev/kmsg
 	return
 fi
 
@@ -191,7 +191,7 @@ apply_description & #fork in background
 
 # look for a new module version a bit after boot (respects the update toggle)
 # the result lands in $PERSISTENT_DIR/update_status, the webui shows it
-( sleep 120; sh "$MODDIR/bindhosts.sh" --check-update > /dev/null 2>&1 ) &
+( sleep 120; sh "$MODDIR/HostSentinel.sh" --check-update > /dev/null 2>&1 ) &
 
 if [ ! "$APATCH" = true ] && [ ! "$KSU" = true ]; then
 	until [ "$(getprop sys.boot_completed)" = "1" ]; do

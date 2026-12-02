@@ -1,4 +1,4 @@
-# whitelist sources for bindhosts
+# whitelist sources for HostSentinel
 # 
 # one per line
 # comment out to enable source/s

@@ -32,7 +32,7 @@
     <string name="control_panel_installing">インストール中...</string>
     <string name="control_panel_installed">インストールが完了しました。アプリにSU権限を与えてください</string>
     <string name="control_panel_download_fail">ダウンロードに失敗しました。インターネットに接続されているか確認してください</string>
-    <string name="control_panel_install_fail">インストールに失敗しました。/sdcard/Download/bindhosts-app から手動でインストールしてください</string>
+    <string name="control_panel_install_fail">インストールに失敗しました。/sdcard/Download/HostSentinel-app から手動でインストールしてください</string>
     <string name="control_panel_module_update">モジュールアップデート</string>
     <string name="control_panel_update_true">モジュールのアップデートが有効化されました</string>
     <string name="control_panel_update_false">モジュールのアップデートが無効化されました</string>
@@ -108,7 +108,7 @@
     <string name="backup_restore_restore">設定をリストア</string>
     <string name="backup_restore_exported">設定ファイルの保存先 %s</string>
     <string name="backup_restore_export_fail">設定のエクスポートに失敗</string>
-    <string name="backup_restore_invalid_config">無効な bindhosts の設定です</string>
+    <string name="backup_restore_invalid_config">無効な HostSentinel の設定です</string>
     <string name="backup_restore_restored">設定のリストアに成功</string>
     <string name="backup_restore_restore_fail">設定のリストアに失敗</string>
 </resources>

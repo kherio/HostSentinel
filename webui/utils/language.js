@@ -76,7 +76,7 @@ async function detectUserLanguage() {
         languageNames = availableData;
 
         // Fetch preferred language
-        const prefered_language_code = localStorage.getItem('bindhostsLanguage');
+        const prefered_language_code = localStorage.getItem('HostSentinelLanguage');
 
         // Check if preferred language is valid
         if (prefered_language_code !== 'default' && availableLanguages.includes(prefered_language_code)) {
@@ -86,7 +86,7 @@ async function detectUserLanguage() {
         } else if (availableLanguages.includes(langCode)) {
             return langCode;
         } else {
-            localStorage.removeItem('bindhostsLanguage');
+            localStorage.removeItem('HostSentinelLanguage');
             return 'en';
         }
     } catch (error) {
@@ -159,7 +159,7 @@ export function applyTranslations() {
  * @returns {void}
  */
 function setLanguage(language) {
-    localStorage.setItem('bindhostsLanguage', language);
+    localStorage.setItem('HostSentinelLanguage', language);
     window.location.reload();
 }
 
@@ -182,7 +182,7 @@ async function generateLanguageMenu() {
 
         const radio = label.querySelector('md-radio');
 
-        const currentLang = localStorage.getItem('bindhostsLanguage') || 'default';
+        const currentLang = localStorage.getItem('HostSentinelLanguage') || 'default';
         if (currentLang === lang) {
             radio.checked = true;
         }

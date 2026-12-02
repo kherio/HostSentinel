@@ -34,9 +34,9 @@
     <string name="control_panel_add_language">Добавить язык</string>
     <string name="control_panel_get_tiles">Получить плитку быстрых настроек</string>
     <string name="control_panel_installing">Установка...</string>
-    <string name="control_panel_installed">Установлено, пожалуйста, активируйте права SU для приложения bindhosts</string>
+    <string name="control_panel_installed">Установлено, пожалуйста, активируйте права SU для приложения HostSentinel</string>
     <string name="control_panel_download_fail">Не удалось скачать, пожалуйста, проверьте ваше интернет-подключение</string>
-    <string name="control_panel_install_fail">Не удалось установить, пожалуйста, установите вручную из /sdcard/Download/bindhosts-app</string>
+    <string name="control_panel_install_fail">Не удалось установить, пожалуйста, установите вручную из /sdcard/Download/HostSentinel-app</string>
     <string name="control_panel_module_update">Обновления модуля</string>
     <string name="control_panel_update_true">Обновления модуля включены</string>
     <string name="control_panel_update_false">Обновления модуля отключены</string>
@@ -120,7 +120,7 @@
     <string name="backup_restore_restore">Восстановление конфигурации</string>
     <string name="backup_restore_exported">Конфигурация сохранена в %s</string>
     <string name="backup_restore_export_fail">Ошибка экспорта конфигурации</string>
-    <string name="backup_restore_invalid_config">Неверная конфигурация bindhosts</string>
+    <string name="backup_restore_invalid_config">Неверная конфигурация HostSentinel</string>
     <string name="backup_restore_restored">Конфигурация успешно восстановлена</string>
     <string name="backup_restore_restore_fail">Ошибка восстановления конфигурации</string>
 </resources>
