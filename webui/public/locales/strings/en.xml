@@ -162,4 +162,13 @@
     <string name="auto_update_off">Off</string>
     <string name="auto_update_next">Next run: %s</string>
     <string name="auto_update_schedule">Schedule: %s</string>
+    <string name="hosts_menu">More options</string>
+    <string name="hosts_menu_edit">Edit</string>
+    <string name="hosts_menu_enable">Enable</string>
+    <string name="hosts_menu_disable">Disable</string>
+    <string name="hosts_menu_copy">Copy</string>
+    <string name="hosts_menu_delete">Delete</string>
+    <string name="hosts_copied">Copied</string>
+    <string name="hosts_domains">%s domains</string>
+    <string name="hosts_source_failed">Download failed</string>
 </resources>

@@ -33,6 +33,66 @@ async function loadFile(fileType) {
  */
 let sourceStats = {};
 
+const MENU_ICONS = {
+    edit: 'M200-200h57l391-391-57-57-391 391v57Zm-80 80v-170l528-527q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L290-120H120Z',
+    pause: 'M520-200v-560h240v560H520Zm-320 0v-560h240v560H200Z',
+    play: 'M320-200v-560l440 280-440 280Z',
+    copy: 'M360-240q-33 0-56.5-23.5T280-320v-480q0-33 23.5-56.5T360-880h360q33 0 56.5 23.5T800-800v480q0 33-23.5 56.5T720-240H360ZM200-80q-33 0-56.5-23.5T120-160v-560h80v560h440v80H200Z',
+    delete: 'M277-112q-38 0-64-26.500T187-203v-515h-46v-91h213v-45h251v45h214v91h-46v515q0 38-26.500 64.500T683-112H277Zm78-168h86v-360h-86v360Zm163 0h86v-360h-86v360Z'
+};
+
+/** Copy text to the clipboard */
+function copyText(text) {
+    const done = () => showPrompt(getString('hosts_copied'), true, 1500);
+    if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+    } else {
+        fallbackCopy(text, done);
+    }
+}
+function fallbackCopy(text, done) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { if (document.execCommand('copy')) done(); } catch { /* nothing else to try */ }
+    ta.remove();
+}
+
+/**
+ * Small popup menu anchored to a row button
+ * @param {HTMLElement} anchor - Button that opened the menu
+ * @param {{icon: string, label: string, danger?: boolean, run: Function}[]} items
+ */
+function openRowMenu(anchor, items) {
+    document.getElementById('row-menu')?.remove();
+    const menu = document.createElement('div');
+    menu.id = 'row-menu';
+    items.forEach(({ icon, label, danger, run }) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = danger ? 'danger' : '';
+        btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="currentColor"><path d="${MENU_ICONS[icon]}"/></svg><span></span>`;
+        btn.querySelector('span').textContent = label;
+        btn.onclick = () => { menu.remove(); run(); };
+        menu.appendChild(btn);
+    });
+    document.body.appendChild(menu);
+    const r = anchor.getBoundingClientRect();
+    const mh = menu.offsetHeight, mw = menu.offsetWidth;
+    const top = r.bottom + mh > window.innerHeight - 70 ? Math.max(8, r.top - mh) : r.bottom;
+    menu.style.top = `${top}px`;
+    menu.style.left = `${Math.max(8, Math.min(r.right - mw, window.innerWidth - mw - 8))}px`;
+    const close = (e) => {
+        if (menu.contains(e.target)) return;
+        menu.remove();
+        document.removeEventListener('click', close, true);
+    };
+    setTimeout(() => document.addEventListener('click', close, true), 0);
+}
+
 /** Load per-source stats written by bindhosts.sh: "<count> <url>" per line, -1 = failed */
 async function loadSourceStats() {
     sourceStats = {};
@@ -84,10 +144,12 @@ function displayHostsList(lines, fileType) {
                     <div class="favicon-loader"></div>
                     <img class="favicon-img favicon" src="${escapeHtml(faviconUrl)}" />
                 </div>` : ""}
-                <div class="link-text">${escapeHtml(name || url)}</div>
+                <div class="link-text-wrap">
+                    <div class="link-text">${escapeHtml(name || url)}</div>
+                    ${fileType === "sources" && url in sourceStats ? `<div class="link-sub${sourceStats[url] < 0 ? ' failed' : ''}">${escapeHtml(sourceStats[url] < 0 ? getString('hosts_source_failed') : getString('hosts_domains', sourceStats[url].toLocaleString()))}</div>` : ''}
+                </div>
 
                 <!-- Domain count (sources) and switch (custom hosts and sources) -->
-                ${fileType === "sources" && url in sourceStats ? `<span class="count-badge${sourceStats[url] < 0 ? ' failed' : ''}">${sourceStats[url] < 0 ? '!' : sourceStats[url].toLocaleString()}</span>` : ''}
                 ${fileType === "custom" || fileType === "sources" ? `<md-switch></md-switch>` : ''}
             </div>
 
@@ -96,15 +158,16 @@ function displayHostsList(lines, fileType) {
                 ${fileType === "import_custom" ? `<md-filled-icon-button class="edit-btn">
                     <md-icon><svg xmlns="http://www.w3.org/2000/svg" height="22px" viewBox="0 -960 960 960" width="22px" fill="#ffffff"><path d="M200-200h57l391-391-57-57-391 391v57Zm-80 80v-170l528-527q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L290-120H120Zm640-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z"/></svg></md-icon>
                 </md-filled-icon-button>` : ""}
-                <md-filled-icon-button class="delete-btn" id="${fileType === "import_custom" ? "file-delete" : "line-delete"}">
+                ${fileType !== "import_custom" ? "" : `<md-filled-icon-button class="delete-btn" id="file-delete">
                     <md-icon><svg xmlns="http://www.w3.org/2000/svg" height="22px" viewBox="0 -960 960 960" width="22px" fill="#ffffff"><path d="M277.37-111.87q-37.78 0-64.39-26.61t-26.61-64.39v-514.5h-45.5v-91H354.5v-45.5h250.52v45.5h214.11v91h-45.5v514.5q0 37.78-26.61 64.39t-64.39 26.61H277.37Zm78.33-168.37h85.5v-360h-85.5v360Zm163.1 0h85.5v-360h-85.5v360Z"/></svg></md-icon>
-                </md-filled-icon-button>
+                </md-filled-icon-button>`}
             </div>
+            ${fileType !== "import_custom" ? `<button class="more-btn" type="button" aria-label="${escapeHtml(getString('hosts_menu'))}"><svg xmlns="http://www.w3.org/2000/svg" height="22px" viewBox="0 -960 960 960" width="22px" fill="currentColor"><path d="M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z"/></svg></button>` : ""}
         `;
         // Click to show remove button
         listElement.appendChild(listItem);
         listItem.addEventListener('click', (e) => {
-            if (e.target.tagName === 'MD-SWITCH') return;
+            if (e.target.tagName === 'MD-SWITCH' || fileType !== 'import_custom') return;
             const isRTL = document.documentElement.getAttribute('dir') === 'rtl';
             listItem.scrollTo({ 
                 left: isRTL ? -listItem.scrollWidth : listItem.scrollWidth,
@@ -112,20 +175,37 @@ function displayHostsList(lines, fileType) {
             });
         });
 
-        if (fileType !== "import_custom") {
-            listItem.addEventListener('contextmenu', (e) => {
-                e.preventDefault();
-                document.getElementById('edit-hosts-link').value = url;
-                document.getElementById('edit-hosts-name').value = name;
-
-                const dialog = document.getElementById('edit-hosts-dialog');
-                dialog.dataset.currentLine = line;
-                dialog.dataset.fileType = fileType;
-                dialog.dataset.isDisabled = isDisabled ? "true" : "false";
-                dialog.show();
-            });
+        const openEdit = () => {
+            document.getElementById('edit-hosts-link').value = url;
+            document.getElementById('edit-hosts-name').value = name;
+            const dialog = document.getElementById('edit-hosts-dialog');
+            dialog.dataset.currentLine = line;
+            dialog.dataset.fileType = fileType;
+            dialog.dataset.isDisabled = isDisabled ? "true" : "false";
+            dialog.show();
+        };
+        const toggleLine = () => {
+            const newLine = isDisabled ? line.replace(/^disabled\|/, '') : `disabled|${line}`;
+            return replaceLine(`${basePath}/${filePaths[fileType]}`, line, newLine).then(() => loadFile(fileType));
+        };
+        const deleteLine = async () => {
+            const f = `${basePath}/${filePaths[fileType]}`;
+            await exec(`grep -vxF -e ${shQuote(line)} ${f} > ${f}.tmp; cat ${f}.tmp > ${f}; rm -f ${f}.tmp`);
+            removeEntry();
+        };
+        const moreBtn = listItem.querySelector('.more-btn');
+        if (moreBtn) {
+            moreBtn.onclick = (e) => {
+                e.stopPropagation();
+                const items = [{ icon: 'edit', label: getString('hosts_menu_edit'), run: openEdit }];
+                if (fileType === 'sources' || fileType === 'custom') {
+                    items.push({ icon: isDisabled ? 'play' : 'pause', label: getString(isDisabled ? 'hosts_menu_enable' : 'hosts_menu_disable'), run: toggleLine });
+                }
+                items.push({ icon: 'copy', label: getString('hosts_menu_copy'), run: () => copyText(url) });
+                items.push({ icon: 'delete', label: getString('hosts_menu_delete'), danger: true, run: deleteLine });
+                openRowMenu(moreBtn, items);
+            };
         }
-        const deleteLine = listItem.querySelector("#line-delete");
         const deleteFile = listItem.querySelector("#file-delete");
         const editFile = listItem.querySelector(".edit-btn");
         const img = listItem.querySelector(".favicon-img");
@@ -145,10 +225,7 @@ function displayHostsList(lines, fileType) {
         const toggle = listItem.querySelector("md-switch");
         if (toggle) {
             toggle.selected = !isDisabled;
-            toggle.addEventListener('change', () => {
-                const newLine = isDisabled ? line.replace(/^disabled\|/, '') : `disabled|${line}`;
-                replaceLine(`${basePath}/${filePaths[fileType]}`, line, newLine).then(() => loadFile(fileType));
-            });
+            toggle.addEventListener('change', toggleLine);
         }
         const removeEntry = () => {
             const next = listItem.nextElementSibling;
@@ -163,14 +240,6 @@ function displayHostsList(lines, fileType) {
             listItem.remove();
         };
 
-        // Remove line from file
-        if (deleteLine) {
-            deleteLine.onclick = async () => {
-                const f = `${basePath}/${filePaths[fileType]}`;
-                await exec(`grep -vxF -e ${shQuote(line)} ${f} > ${f}.tmp; cat ${f}.tmp > ${f}; rm -f ${f}.tmp`);
-                removeEntry();
-            };
-        }
         // Remove file
         if (deleteFile) {
             deleteFile.onclick = async () => {
