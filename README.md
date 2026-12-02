@@ -24,6 +24,7 @@ WebUI
 - Hosts: search, a single Add dialog, a switch per source and custom rule, domain count per source (failed sources are flagged) and a row menu (edit, enable/disable, copy, delete)
 
 Command line
+- Source catalog (Hosts > Add > Browse catalog), update schedule with weekdays and a Wi-Fi only option, temporary allow (1 hour, re-blocked automatically) and unique domains per source
 - `--blacklist <domain>` blocks a domain right away, `--pause` / `--resume` toggle protection
 
 Installing over a previous version migrates your lists and settings automatically.

@@ -280,6 +280,39 @@ enable_cron() {
 	echo "[+] crontab entry added!"
 }
 
+# true when the default route goes through wifi (also true when it cannot be told)
+on_wifi() {
+	_route=$(ip route get 1.1.1.1 2>/dev/null | head -n 1)
+	[ -z "$_route" ] && return 0
+	echo "$_route" | grep -q 'dev wlan'
+}
+
+# entry point of scheduled updates, honors the wifi only setting
+cron_update() {
+	if [ -f "$PERSISTENT_DIR/wifi_only" ] && ! on_wifi; then
+		echo "[!] not on wifi, skipping scheduled update"
+		return 0
+	fi
+	locked_exec run
+}
+
+# --set-schedule <HH> <MM> <days> <wifi 0|1>
+# days is * or a list of weekdays 0-6 (0 = sunday), e.g. 1,3,5
+set_schedule() {
+	shift
+	hh="$1"; mm="$2"; days="$3"; wifi="$4"
+	if ! echo "$hh" | grep -qE '^([01]?[0-9]|2[0-3])$' || ! echo "$mm" | grep -qE '^[0-5]?[0-9]$' 		|| ! echo "$days" | grep -qE '^(\*|[0-6](,[0-6])*)$' || ! echo "$wifi" | grep -qE '^[01]$'; then
+		echo "[x] syntax: --set-schedule <HH> <MM> <days * or 0-6,...> <wifi 0|1>"
+		return 1
+	fi
+	run_crond
+	mm=$(echo "$mm" | sed 's/^0*\([0-9]\)/\1/'); hh=$(echo "$hh" | sed 's/^0*\([0-9]\)/\1/')
+	echo "$mm $hh * * $days sh $MODDIR/HostSentinel.sh --cron-update > $PERSISTENT_DIR/HostSentinel_cron.log 2>&1 &" | busybox crontab -c $PERSISTENT_DIR/crontabs -
+	if [ "$wifi" = 1 ]; then touch "$PERSISTENT_DIR/wifi_only"; else rm -f "$PERSISTENT_DIR/wifi_only"; fi
+	echo "[>] $(head -n1 $PERSISTENT_DIR/crontabs/root)"
+	echo "[+] schedule saved!"
+}
+
 disable_cron() {
 	# kill busybox crond that we enabled
 	for i in $(busybox pidof busybox); do 
@@ -366,6 +399,28 @@ clean_hosts() {
 CACHE_DIR="$PERSISTENT_DIR/cache"
 MAX_PARALLEL=6
 
+# unique domains each source adds versus all the others (needs the src.N.clean files)
+compute_unique_stats() {
+	ok=$(grep -c ' @@' "$rwdir/source_stats")
+	for f in "$rwdir"/src.*.clean; do [ -f "$f" ] && sort -u "$f" > "${f%.clean}.su"; done
+	if [ "$ok" -gt 1 ]; then
+		cat "$rwdir"/src.*.su | sort | uniq -u > "$rwdir/only_once"
+	else
+		: > "$rwdir/only_once"
+	fi
+	while read -r cnt idx url; do
+		case "$idx" in
+			@@*)
+				n=${idx#@@}
+				if [ "$ok" -gt 1 ]; then u=$(comm -12 "$rwdir/src.$n.su" "$rwdir/only_once" | wc -l | tr -d ' '); else u=-1; fi
+				echo "$cnt $u $url" ;;
+			*) echo "$cnt $idx $url" ;;
+		esac
+	done < "$rwdir/source_stats" > "$rwdir/source_stats.new"
+	cp "$rwdir/source_stats.new" "$PERSISTENT_DIR/source_stats" 2>/dev/null
+	rm -f "$rwdir"/src.* "$rwdir/only_once" "$rwdir/source_stats.new"
+}
+
 adblock() {
 	illusion
 	# leftovers from an interrupted run would be appended to
@@ -384,7 +439,7 @@ adblock() {
 	: > "$rwdir/used_cache"
 	total_downloads=0
 	fresh_ok=0
-	# per source stats for the webui: "<valid entries> <url>", -1 if it failed
+	# per source stats for the webui: "<valid entries> <unique entries> <url>", -1 if it failed
 	: > "$rwdir/source_stats"
 	set -f # urls may contain * or ?
 	i=0; running=0
@@ -409,14 +464,14 @@ adblock() {
 			0) fresh_ok=$((fresh_ok + 1)) ;;
 			2) echo "[!] $url unreachable, using cached copy" ;;
 			*)
-				echo "-1 $url" >> "$rwdir/source_stats"
+				echo "-1 -1 $url" >> "$rwdir/source_stats"
 				echo "[x] failed downloading $url"
 				continue ;;
 		esac
 		cache_file "$url" >> "$rwdir/used_cache"
-		echo "$(wc -l < "$rwdir/src.$i.clean" | tr -d ' ') $url" >> "$rwdir/source_stats"
+		echo "$(wc -l < "$rwdir/src.$i.clean" | tr -d ' ') @@$i $url" >> "$rwdir/source_stats"
 		cat "$rwdir/src.$i.clean" >> "$rwdir/temphosts"
-		rm -f "$rwdir/src.$i.clean" "$rwdir/src.$i.rc"
+		rm -f "$rwdir/src.$i.rc"
 	done
 	set +f
 
@@ -477,6 +532,13 @@ adblock() {
 	fi
 	for i in $(sed 's/#.*//' $PERSISTENT_DIR/whitelist.txt); do echo "$i" ; done >> "$rwdir/tempwhitelist"
 	set +f
+	# domains allowed temporarily stay out until their time is up
+	if [ -s "$PERSISTENT_DIR/temp_allow" ]; then
+		_now=$(date +%s)
+		while read -r _exp _dom; do
+			[ -n "$_dom" ] && [ "$_exp" -gt "$_now" ] && echo "0.0.0.0 $_dom" >> "$rwdir/tempwhitelist"
+		done < "$PERSISTENT_DIR/temp_allow"
+	fi
 	# drop cached lists that are no longer used
 	for f in "$CACHE_DIR"/*; do
 		[ -f "$f" ] && ! grep -qxF "$f" "$rwdir/used_cache" && rm -f "$f"
@@ -484,15 +546,23 @@ adblock() {
 	# nothing changed since the last build? then there is nothing to rebuild
 	build_sig=$( {
 		while read -r f; do cat "$f"; done < "$rwdir/used_cache"
-		cat "$PERSISTENT_DIR"/custom*.txt "$PERSISTENT_DIR/blacklist.txt" "$PERSISTENT_DIR/whitelist.txt" 2>/dev/null
+		cat "$PERSISTENT_DIR"/custom*.txt "$PERSISTENT_DIR/blacklist.txt" "$PERSISTENT_DIR/whitelist.txt" "$PERSISTENT_DIR/temp_allow" 2>/dev/null
 		echo "$versionCode"
 	} | cksum | cut -d' ' -f1,2 )
-	cp "$rwdir/source_stats" "$PERSISTENT_DIR/source_stats" 2>/dev/null
 	if [ "$build_sig" = "$(cat "$PERSISTENT_DIR/.build_sig" 2>/dev/null)" ] && [ "$(tail -n 1 "$target_hostsfile" 2>/dev/null)" = "# HostSentinel v$versionCode" ]; then
 		echo "[+] hosts already up to date, nothing to rebuild"
-		rm -f "$rwdir/temphosts" "$rwdir/tempwhitelist" "$rwdir/remote_whitelist" "$rwdir/newhosts"
+		# keep the unique counts computed on the last rebuild
+		while read -r cnt idx url; do
+			old=$(grep -F " $url" "$PERSISTENT_DIR/source_stats" 2>/dev/null | head -n 1 | cut -d' ' -f2)
+			case "$old" in ''|*[!0-9-]*) old=-1 ;; esac
+			[ "$cnt" = "-1" ] && old=-1
+			echo "$cnt $old $url"
+		done < "$rwdir/source_stats" | sed 's/@@[0-9]* //' > "$rwdir/source_stats.new"
+		cp "$rwdir/source_stats.new" "$PERSISTENT_DIR/source_stats" 2>/dev/null
+		rm -f "$rwdir/temphosts" "$rwdir/tempwhitelist" "$rwdir/remote_whitelist" "$rwdir/newhosts" "$rwdir"/src.* "$rwdir/source_stats.new"
 		return
 	fi
+	compute_unique_stats
 	# temphosts is already sanitized, sort uniq then grep out whitelist.txt from it
 	# no need to -x on grep, allow wildmatches! HostSentinel/issue #112
 	sort -u "$rwdir/temphosts" | grep -Fvf "$rwdir/tempwhitelist" >> "$rwdir/newhosts"
@@ -738,6 +808,70 @@ instant_whitelist() {
 }
 
 # --blacklist <domain...>: block domains right away and keep them in blacklist.txt
+# add "0.0.0.0 <domain>" to the live hosts file, keeping the marker last
+# returns 1 when it was already there
+block_in_hosts() {
+	grep -qxF -e "0.0.0.0 $1" "$target_hostsfile" && return 1
+	{
+		grep -v '^# HostSentinel v' "$target_hostsfile"
+		echo "0.0.0.0 $1"
+		grep '^# HostSentinel v' "$target_hostsfile"
+	} > "$rwdir/temphosts"
+	cat "$rwdir/temphosts" > "$target_hostsfile"
+}
+
+# temporary allow: take the domain out of hosts for N minutes, then block it again
+# records "<expiry epoch> <domain>" in $PERSISTENT_DIR/temp_allow
+allow_temp() {
+	shift
+	domain="$1"; minutes="$2"
+	if ! echo "$domain" | grep -qE '^[A-Za-z0-9._-]+$' || ! echo "$minutes" | grep -qE '^[0-9]+$' || [ "$minutes" -lt 1 ] || [ "$minutes" -gt 1440 ]; then
+		echo "[x] syntax: --allow-temp <domain> <minutes 1-1440>"
+		return 1
+	fi
+	if ! grep -qxF -e "0.0.0.0 $domain" "$target_hostsfile"; then
+		echo "[!] $domain is not blocked"
+		return 0
+	fi
+	grep -vxF -e "0.0.0.0 $domain" "$target_hostsfile" > "$rwdir/temphosts"
+	cat "$rwdir/temphosts" > "$target_hostsfile"
+	rm -f "$rwdir/temphosts"
+	expiry=$(( $(date +%s) + minutes * 60 ))
+	touch "$PERSISTENT_DIR/temp_allow"
+	grep -vF " $domain" "$PERSISTENT_DIR/temp_allow" > "$rwdir/temp_allow.new"
+	echo "$expiry $domain" >> "$rwdir/temp_allow.new"
+	cat "$rwdir/temp_allow.new" > "$PERSISTENT_DIR/temp_allow"
+	rm -f "$rwdir/temp_allow.new"
+	# timer that blocks it again, --expire-temp also runs at boot in case this gets killed
+	( sleep $((minutes * 60 + 1)); sh "$MODDIR/HostSentinel.sh" --expire-temp > /dev/null 2>&1 ) > /dev/null 2>&1 &
+	echo "[+] $domain allowed for $minutes min"
+}
+
+# block again every temporary allow whose time is up
+expire_temp() {
+	[ -s "$PERSISTENT_DIR/temp_allow" ] || return 0
+	now=$(date +%s)
+	: > "$rwdir/temp_allow.new"
+	while read -r expiry domain; do
+		[ -n "$domain" ] || continue
+		if [ "$expiry" -le "$now" ]; then
+			# a domain whitelisted for good in the meantime stays open
+			grep -qxF -e "$domain" "$PERSISTENT_DIR/whitelist.txt" || { block_in_hosts "$domain" && echo "[+] blocked $domain again"; }
+		else
+			echo "$expiry $domain" >> "$rwdir/temp_allow.new"
+		fi
+	done < "$PERSISTENT_DIR/temp_allow"
+	cat "$rwdir/temp_allow.new" > "$PERSISTENT_DIR/temp_allow"
+	rm -f "$rwdir/temp_allow.new" "$rwdir/temphosts"
+	# still pending ones need a timer after a reboot
+	if [ -s "$PERSISTENT_DIR/temp_allow" ]; then
+		next=$(cut -d' ' -f1 "$PERSISTENT_DIR/temp_allow" | sort -n | head -n 1)
+		wait_s=$((next - $(date +%s) + 1))
+		[ "$wait_s" -lt 1 ] && wait_s=1
+		( sleep "$wait_s"; sh "$MODDIR/HostSentinel.sh" --expire-temp > /dev/null 2>&1 ) > /dev/null 2>&1 &
+	fi
+}
+
 instant_blacklist() {
 	shift
 	[ -n "$1" ] || return 1
@@ -748,15 +882,7 @@ instant_blacklist() {
 			return 1
 		fi
 		grep -qxF -e "$domain" "$PERSISTENT_DIR/blacklist.txt" || echo "$domain" >> "$PERSISTENT_DIR/blacklist.txt"
-		grep -qxF -e "0.0.0.0 $domain" "$target_hostsfile" && continue
-		# keep the HostSentinel marker as the last line
-		{
-			grep -v '^# HostSentinel v' "$target_hostsfile"
-			echo "0.0.0.0 $domain"
-			grep '^# HostSentinel v' "$target_hostsfile"
-		} > "$rwdir/temphosts"
-		cat "$rwdir/temphosts" > "$target_hostsfile"
-		echo "[+] blocked $domain"
+		block_in_hosts "$domain" && echo "[+] blocked $domain"
 	done
 	rm -f "$rwdir/temphosts"
 }
@@ -951,6 +1077,8 @@ show_help () {
 	printf " --custom-cron \t\tcustom update schedule\n"
 	printf "\t\t\tif you do NOT know this, use --enable-cron\n"
 	printf " --enable-cron \t\tenables scheduled updates (10AM daily)\n"
+	printf " --set-schedule \t<HH> <MM> <days> <wifi 0|1> scheduled updates at a time\n"
+	printf " --allow-temp \t\t<domain> <minutes> allow a domain for a while\n"
 	printf " --disable-cron \tdisables scheduled updates\n"
 	printf " --check-update \tcheck for a new HostSentinel version\n"
 	printf " --update \t\tdownload, verify and install the latest version\n"
@@ -969,6 +1097,10 @@ case "$1" in
 	--force-reset) reset; exit ;;
 	--custom-cron) custom_cron "$@"; exit ;;
 	--enable-cron) enable_cron; exit ;;
+	--set-schedule) set_schedule "$@"; exit $? ;;
+	--cron-update) cron_update; exit $? ;;
+	--allow-temp) allow_temp "$@"; exit $? ;;
+	--expire-temp) expire_temp; exit ;;
 	--disable-cron) disable_cron; exit ;;
 	--toggle-updatejson) toggle_updatejson; exit ;;
 	--hosts-lastmod) hosts_lastmod; exit ;;

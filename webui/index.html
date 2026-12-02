@@ -185,10 +185,36 @@
                     <label class="add-type"><md-radio name="add-type" value="custom"></md-radio><span data-i18n="custom_title"></span></label>
                 </div>
                 <md-outlined-text-field id="add-hosts-input" type="textarea" rows="3" label=""></md-outlined-text-field>
+                <md-text-button id="catalog-open" data-i18n="catalog_browse"></md-text-button>
             </div>
             <div slot="actions">
                 <md-text-button class="close-btn" data-i18n="global_cancel">Cancel</md-text-button>
                 <md-text-button id="add-hosts-confirm" data-i18n="hosts_add">Add</md-text-button>
+            </div>
+        </md-dialog>
+
+        <!-- Update schedule -->
+        <md-dialog id="schedule-dialog" class="input-dialog">
+            <div slot="headline" data-i18n="schedule_title"></div>
+            <div slot="content">
+                <label class="schedule-field"><span data-i18n="schedule_time"></span><input type="time" id="schedule-time" value="10:00"></label>
+                <div class="schedule-field"><span data-i18n="schedule_days"></span>
+                    <div id="schedule-days"></div>
+                </div>
+                <label class="schedule-field schedule-wifi"><span data-i18n="schedule_wifi"></span><md-switch id="schedule-wifi"></md-switch></label>
+            </div>
+            <div slot="actions">
+                <md-text-button class="close-btn" data-i18n="global_cancel">Cancel</md-text-button>
+                <md-text-button id="schedule-save" data-i18n="global_confirm">Confirm</md-text-button>
+            </div>
+        </md-dialog>
+
+        <!-- Source catalog -->
+        <md-dialog id="catalog-dialog" class="input-dialog">
+            <div slot="headline" data-i18n="catalog_title"></div>
+            <div slot="content"><div id="catalog-list"></div></div>
+            <div slot="actions">
+                <md-text-button class="close-btn" data-i18n="global_close">Close</md-text-button>
             </div>
         </md-dialog>
 

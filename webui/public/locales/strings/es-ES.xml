@@ -158,6 +158,19 @@
     <string name="query_no_match">Sin coincidencias en el archivo hosts</string>
     <string name="query_block_prompt">%s bloqueado</string>
     <string name="query_block_error">No se pudo bloquear %s</string>
+    <string name="allow_always">Permitir siempre</string>
+    <string name="allow_one_hour">Permitir 1 hora</string>
+    <string name="allow_temp_prompt">%s permitido durante 1 hora</string>
+    <string name="catalog_browse">Ver catálogo</string>
+    <string name="catalog_title">Catálogo de fuentes</string>
+    <string name="catalog_added">Añadida</string>
+    <string name="catalog_note_huge">lista muy grande</string>
+    <string name="schedule_title">Horario de actualización</string>
+    <string name="schedule_time">Hora</string>
+    <string name="schedule_days">Días</string>
+    <string name="schedule_wifi">Solo con Wi-Fi</string>
+    <string name="schedule_wifi_short">solo Wi-Fi</string>
+    <string name="schedule_no_days">Elige al menos un día</string>
     <string name="auto_update_title">Actualización automática</string>
     <string name="auto_update_off">Desactivada</string>
     <string name="auto_update_next">Próxima ejecución: %s</string>
@@ -170,6 +183,7 @@
     <string name="hosts_menu_delete">Eliminar</string>
     <string name="hosts_copied">Copiado</string>
     <string name="hosts_domains">%s dominios</string>
+    <string name="hosts_unique">%s únicos</string>
     <string name="hosts_source_failed">Falló la descarga</string>
     <string name="hosts_filter_all">Todo</string>
     <string name="hosts_filter_sources">Fuentes</string>
