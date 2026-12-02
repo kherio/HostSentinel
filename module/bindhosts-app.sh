@@ -14,18 +14,25 @@ APK_PATH="$TEMP_DIR/app.apk"
 # Create necessary directories
 mkdir -p "$TEMP_DIR"
 
+# curl only: an apk is code, never fetch it without certificate checking
 download() {
-	if command -v curl > /dev/null 2>&1; then
-		curl --connect-timeout 10 -Ls "$1"
-        else
-		busybox wget -T 10 --no-check-certificate -qO - "$1"
-        fi
-}    
+	if ! command -v curl > /dev/null 2>&1; then
+		echo "[x] curl is required to download the app securely" >&2
+		return 1
+	fi
+	curl --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 120 -fLs "$1"
+}
 
-# Get the latest release URL using curl, grep, and sed
-latest_release_url=$(download "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases/latest" \
-    | grep '"browser_download_url":' \
-    | sed -E 's/.*"browser_download_url": "(.*\.apk)".*/\1/')
+# Get the latest apk url and its sha256 (published by GitHub as "digest")
+release_json=$(download "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases/latest")
+apk_info=$(echo "$release_json" | awk -F'"' '
+	/"name":/ { d = "" }
+	/"digest":/ { d = $4 }
+	/"browser_download_url":/ && $4 ~ /\.apk$/ { print $4, d; exit }')
+latest_release_url=${apk_info%% *}
+apk_digest=${apk_info#* }
+[ "$apk_digest" = "$apk_info" ] && apk_digest=""
+apk_digest=${apk_digest#sha256:}
 
 # Check if the URL is valid
 if [ -z "$latest_release_url" ]; then
@@ -37,6 +44,19 @@ echo "Latest APK URL: $latest_release_url"
 
 # Download the APK file using download()
 download "$latest_release_url" > "$APK_PATH" || echo "[x] Failed to download the APK."
+
+# Verify the download before handing it to the package manager
+if [ -n "$apk_digest" ]; then
+	apk_actual=$(busybox sha256sum "$APK_PATH" | cut -d ' ' -f1)
+	if [ "$apk_actual" != "$apk_digest" ]; then
+		echo "[x] Checksum mismatch, not installing the APK."
+		rm -rf "$TEMP_DIR"
+		exit 1
+	fi
+	echo "[+] APK checksum verified"
+else
+	echo "[!] No checksum published for this APK, installing unverified"
+fi
 
 # Install the APK as a user app
 pm install -r "$APK_PATH" 2>&1 </dev/null | cat

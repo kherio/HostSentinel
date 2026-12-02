@@ -1,7 +1,8 @@
 import { exec } from 'kernelsu-alt';
-import { showPrompt, reboot, basePath, moduleDirectory, setDeveloperOption, developerOption, fetchText, updateUIVisibility } from '../../utils/util.js';
+import { showPrompt, reboot, basePath, moduleDirectory, setDeveloperOption, developerOption, fetchText, updateUIVisibility, escapeHtml, shQuote, linkRedirect } from '../../utils/util.js';
+import { checkForUpdate, runInDialog, startUpdate } from '../../utils/updater.js';
 import { setupDocsMenu } from '../../utils/docs.js';
-import { getString } from '../../utils/language.js';
+import { getString, lang } from '../../utils/language.js';
 import modes from './modes.json';
 
 let clickCount = 0, clickTimeout = 0;
@@ -22,6 +23,7 @@ function updateStatus() {
         try {
             const data = await fetchText("link/MODDIR/" + item.file, `${moduleDirectory}/${item.file}`);
             let value = data.match(new RegExp(`${item.key}=(.*)`))[1].replace('status: ', '');
+            if (item.element === 'status-text') renderStatus(value);
             if (item.element === 'mode-btn') {
                 value = getString("mode_button", value);
             }
@@ -38,6 +40,122 @@ function updateStatus() {
     }, Promise.resolve()).catch(error => {
         console.error("Error updating status:", error);
     });
+}
+
+/**
+ * Map the module.prop description to a state
+ * @param {string} desc - description without the "status: " prefix
+ * @returns {'active'|'paused'|'disabled'|'error'|'adaway'|'ready'}
+ */
+function parseState(desc) {
+    if (/AdAway/i.test(desc)) return 'adaway';
+    if (/disabled/i.test(desc)) return 'disabled';
+    if (/unwritable|failed/i.test(desc)) return 'error';
+    if (/reset/i.test(desc)) return 'paused';
+    if (/active/i.test(desc)) return 'active';
+    return 'ready';
+}
+
+let currentState = 'ready';
+
+/**
+ * Show the state, counters and the right quick actions
+ * @param {string} desc - description without the "status: " prefix
+ * @returns {void}
+ */
+function renderStatus(desc) {
+    const box = document.getElementById('status-box');
+    const state = parseState(desc);
+    currentState = state;
+    box.dataset.state = state;
+    box.dataset.parsed = 'true';
+    document.getElementById('status-header').textContent = getString(`status_state_${state}`);
+
+    const blocked = desc.match(/blocked:\s*(\d+)/)?.[1];
+    const custom = desc.match(/custom:\s*(\d+)/)?.[1];
+    document.getElementById('stat-blocked').textContent = blocked !== undefined ? Number(blocked).toLocaleString(lang) : '-';
+    document.getElementById('stat-custom').textContent = custom !== undefined ? Number(custom).toLocaleString(lang) : '-';
+
+    const toggle = document.getElementById('quick-toggle');
+    const update = document.getElementById('quick-update');
+    const paused = state === 'paused';
+    toggle.textContent = getString(paused ? 'action_resume' : 'action_pause');
+    // nothing to pause or resume when the module is not in charge of the hosts file
+    toggle.disabled = !['active', 'paused'].includes(state);
+    update.disabled = ['disabled', 'adaway'].includes(state);
+}
+
+/**
+ * Show how long ago the hosts file was updated
+ * @returns {Promise<void>}
+ */
+async function updateLastModified() {
+    const target = document.getElementById('stat-updated');
+    const result = await exec(`sh ${moduleDirectory}/bindhosts.sh --hosts-epoch`);
+    const epoch = Number(result.stdout.trim());
+    if (result.errno !== 0 || !epoch) {
+        target.textContent = getString('status_never');
+        return;
+    }
+    const minutes = Math.round((Date.now() / 1000 - epoch) / 60);
+    const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto', style: 'short' });
+    if (minutes < 60) target.textContent = rtf.format(-Math.max(minutes, 0), 'minute');
+    else if (minutes < 60 * 24) target.textContent = rtf.format(-Math.round(minutes / 60), 'hour');
+    else target.textContent = rtf.format(-Math.round(minutes / 60 / 24), 'day');
+}
+
+/**
+ * Update now and pause/resume buttons
+ * @returns {void}
+ */
+function setupQuickActions() {
+    const refresh = () => {
+        updateStatus();
+        updateLastModified();
+        getHosts();
+    };
+    document.getElementById('quick-update').onclick = async () => {
+        await runInDialog(getString('run_updating_hosts'), ['--force-update']);
+        refresh();
+    };
+    document.getElementById('quick-toggle').onclick = async () => {
+        const resuming = currentState === 'paused';
+        await runInDialog(getString(resuming ? 'run_resuming' : 'run_pausing'), [resuming ? '--resume' : '--pause']);
+        refresh();
+    };
+}
+
+/**
+ * Update banner: shows when update_status says a newer version exists
+ * @returns {void}
+ */
+function setupUpdateBanner() {
+    document.getElementById('update-install').onclick = async () => {
+        const installed = await startUpdate();
+        if (installed) document.getElementById('update-banner').hidden = true;
+    };
+}
+
+/**
+ * Ask the script for a new version (it skips the network if it checked in the last 6 hours)
+ * and show the banner when there is one
+ * @returns {Promise<void>}
+ */
+async function refreshUpdateBanner() {
+    const banner = document.getElementById('update-banner');
+    const { status } = await checkForUpdate(false);
+    if (!status?.available) {
+        banner.hidden = true;
+        return;
+    }
+    document.getElementById('update-title').textContent = getString('update_available', status.version);
+    const installed = (await fetchText('link/MODDIR/module.prop', `${moduleDirectory}/module.prop`)
+        .catch(() => ''))
+        .match(/^version=(.*)$/m)?.[1] ?? '';
+    document.getElementById('update-sub').textContent = installed ? getString('update_installed_version', installed) : '';
+    document.getElementById('update-notes').onclick = () =>
+        linkRedirect(`https://github.com/kherio/HostSentinel/releases/tag/${status.version}`);
+    banner.hidden = false;
 }
 
 /**
@@ -227,8 +345,8 @@ function loadMoreHosts(callback) {
         // Add remove button if dataType is not 'custom'
         hostItem.innerHTML = `
             <div class="host-list-row">
-                <div class="host-ip">${hostIp}</div>
-                <div class="host-domain">${domains.join(' ')}</div>
+                <div class="host-ip">${escapeHtml(hostIp)}</div>
+                <div class="host-domain">${escapeHtml(domains.join(' '))}</div>
             </div>
             ${dataType !== 'custom' ? `
             <md-filled-icon-button class="remove-btn">
@@ -264,7 +382,7 @@ function loadMoreHosts(callback) {
  */
 async function handleRemove(event, domains) {
     const hostList = document.querySelector('.host-list-item');
-    const result = await exec(`sh ${moduleDirectory}/bindhosts.sh --whitelist ${domains.join(' ')}`);
+    const result = await exec(`sh ${moduleDirectory}/bindhosts.sh --whitelist ${domains.map(shQuote).join(' ')}`);
     if (result.errno === 0) {
         // Find and remove the element directly
         const hostItem = event.target.closest('.host-list-row');
@@ -327,6 +445,8 @@ function setupQueryInput() {
 
 // Lifecycle: Initial mount to DOM
 export function mount() {
+    setupQuickActions();
+    setupUpdateBanner();
     setupDevOtp();
     setupModeBtn();
     setupQueryInput();
@@ -338,6 +458,8 @@ export function onShow() {
     updateUIVisibility();
     document.getElementById('mode-btn').classList.add('show');
     updateStatus();
+    updateLastModified();
+    refreshUpdateBanner();
     checkDevOption();
 }
 

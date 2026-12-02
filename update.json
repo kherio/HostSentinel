@@ -1,6 +1,6 @@
 {
-  "version": "v2.1.5",
-  "versionCode": 215,
-  "zipUrl": "https://github.com/bindhosts/bindhosts/releases/latest/download/bindhosts.zip",
-  "changelog": "https://raw.githubusercontent.com/bindhosts/bindhosts/master/CHANGELOG.md"
+  "version": "v2.2.0",
+  "versionCode": 220,
+  "zipUrl": "https://github.com/kherio/HostSentinel/releases/latest/download/bindhosts.zip",
+  "changelog": "https://raw.githubusercontent.com/kherio/HostSentinel/master/CHANGELOG.md"
 }

@@ -3,9 +3,9 @@ import { linkRedirect } from './util.js';
 import { getString, lang } from './language.js';
 import { registerManagedPanel } from './history.js';
 import { marked } from "marked";
+import DOMPurify from "dompurify";
 
 const main = "https://raw.githubusercontent.com";
-const mirror = `https://gh.sevencdn.com/${main}`;
 const repo = "bindhosts/bindhosts";
 const branch = "crowdin_docs";
 
@@ -19,9 +19,7 @@ const branch = "crowdin_docs";
 async function getDocuments(element, link, fallback) {
     const urls = [
         `${main}/${repo}/${branch}/${link}`,
-        `${main}/${repo}/${branch}/${fallback}`,
-        `${mirror}/${repo}/${branch}/${link}`,
-        `${mirror}/${repo}/${branch}/${fallback}`
+        `${main}/${repo}/${branch}/${fallback}`
     ];
     let lastError = null;
     for (let i = 0; i < urls.length; i++) {
@@ -30,32 +28,39 @@ async function getDocuments(element, link, fallback) {
             const response = await fetch(url);
             if (response.ok) {
                 const data = await response.text();
-                window.linkRedirect = linkRedirect;
                 marked.setOptions({
-                    sanitize: true,
                     walkTokens(token) {
                         if (token.type === 'link') {
                             const href = token.href;
                             const text = token.text;
                             if (text === href) {
                                 token.type = "html";
-                                token.text = `<div class="copy-link">${text}<md-ripple></md-ripple></div>`;
+                                token.text = `<div class="copy-link">${text}</div>`;
                             } else {
-                                token.href = "javascript:void(0);";
+                                // no inline handlers: the href is kept in data-link and opened by a delegated listener
                                 token.type = "html";
-                                token.text = `<a href="javascript:void(0);" onclick="linkRedirect('${href}')">${text}</a>`;
+                                token.text = `<a href="#" data-link="${href.replace(/"/g, '&quot;')}">${text}</a>`;
                             }
                         }
                     }
                 });
                 
                 const docsContent = document.getElementById(element);
-                if ((i === 1 || i === 3) && link !== fallback) {
+                if (i === 1 && link !== fallback) {
                     docsContent.setAttribute('dir', 'ltr');
                 } else {
                     docsContent.removeAttribute('dir');
                 }
-                docsContent.innerHTML = marked.parse(data);
+                // remote markdown is untrusted: the sanitizer strips scripts, handlers and javascript: urls
+                docsContent.innerHTML = DOMPurify.sanitize(marked.parse(data));
+                // custom elements are not allowed through the sanitizer, add them afterwards
+                docsContent.querySelectorAll('.copy-link').forEach(el => el.appendChild(document.createElement('md-ripple')));
+                docsContent.onclick = (e) => {
+                    const a = e.target.closest('a[data-link]');
+                    if (!a) return;
+                    e.preventDefault();
+                    linkRedirect(a.dataset.link);
+                };
                 
                 addCopyToClipboardListeners();
                 return;

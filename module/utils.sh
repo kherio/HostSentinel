@@ -27,4 +27,14 @@ disable_hosts_modules() {
 	done
 }
 
+# start our crond unless it is already running
+# needs PERSISTENT_DIR
+ensure_crond() {
+	[ -d "$PERSISTENT_DIR/crontabs" ] || mkdir -p "$PERSISTENT_DIR/crontabs"
+	for i in $(busybox pidof busybox); do
+		grep -q "bindhosts/crontabs" "/proc/$i/cmdline" > /dev/null 2>&1 && return 0
+	done
+	busybox crond -bc "$PERSISTENT_DIR/crontabs" -L /dev/null
+}
+
 # EOF

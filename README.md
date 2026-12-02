@@ -1,10 +1,20 @@
 [English](README.md) | [Deutsch](README_de.md) | [Español](README_es-ES.md) | [Français](README_fr.md) | [Bahasa Indonesia](README_id.md) | [Italiano](README_it.md) | [Русский](README_ru.md) | [Türkçe](README_tr.md) | [简体中文](README_zh-CN.md) 
 
-# bindhosts
+# HostSentinel
 
 Systemless hosts for APatch, KernelSU and Magisk
 
-Fully standalone, self-updating.
+Fully standalone, self-updating. A hardened fork of [bindhosts](https://github.com/bindhosts/bindhosts) by xx and KOWX712.
+
+## What is different from upstream
+
+- Built-in update detector and updater (WebUI banner, `bindhosts --check-update`, `bindhosts --update`), sha256 verified
+- Downloaded hosts lists are validated, HTTP errors are never written to the hosts file
+- The hosts file is written in one go, `--force-update`/cron never overlap
+- Sanitized WebUI docs, no third party mirrors, checksum verified companion app
+- Redesigned home screen with status, counters and quick actions
+
+The module id stays `bindhosts`, so it installs over the original and keeps your lists.
 
 ## Features
 

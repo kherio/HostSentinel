@@ -1,0 +1,40 @@
+name: Lint
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Syntax check (dash)
+      run: |
+        sudo apt-get install -y dash > /dev/null
+        for f in $(ls module/*.sh | grep -v customize.sh); do dash -n "$f"; done
+    - name: shellcheck
+      # customize.sh is run by the manager's bash-like shell
+      run: |
+        shellcheck -s sh -S warning -e SC1090,SC1091,SC2154,SC2086,SC2034,SC2329 \
+          $(ls module/*.sh | grep -v customize.sh)
+    - name: Hosts sanitizer test
+      run: sh tests/clean_hosts.sh
+
+  webui:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: pnpm/action-setup@v4
+      with:
+        version: 10
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 'lts/*'
+        cache: 'pnpm'
+        cache-dependency-path: webui/pnpm-lock.yaml
+    - run: cd webui && pnpm install --frozen-lockfile && pnpm build

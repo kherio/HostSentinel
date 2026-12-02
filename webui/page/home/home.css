@@ -6,6 +6,119 @@
 #status-box {
     background-color: var(--md-sys-color-secondary-container);
     color: var(--md-sys-color-on-secondary-container);
+    flex-shrink: 0;
+}
+
+.status-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.status-head h2 {
+    margin: 0;
+}
+
+.status-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--md-sys-color-outline);
+    box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 12%, transparent);
+}
+
+#status-box[data-state="active"] .status-dot { background: #2e9e57; }
+#status-box[data-state="paused"] .status-dot { background: #e0a100; }
+#status-box[data-state="error"] .status-dot { background: var(--md-sys-color-error); }
+#status-box[data-state="adaway"] .status-dot { background: var(--md-sys-color-primary); }
+#status-box[data-state="disabled"] .status-dot { background: var(--md-sys-color-outline); }
+
+/* raw description only as a fallback and for the mode, the tiles carry the numbers */
+#status-text {
+    opacity: 0.75;
+    margin-top: 4px;
+}
+
+#status-box[data-parsed="true"] #status-text {
+    display: none;
+}
+
+.stats {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.stat {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--md-sys-color-on-secondary-container) 8%, transparent);
+}
+
+.stat-value {
+    font-size: 1.15em;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.stat-label {
+    font-size: 0.75em;
+    opacity: 0.75;
+}
+
+.quick-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.quick-actions md-filled-button {
+    flex: 1;
+}
+
+.quick-actions md-filled-button.tonal {
+    --md-filled-button-container-color: var(--md-sys-color-surface-container-highest);
+    --md-filled-button-label-text-color: var(--md-sys-color-on-surface);
+}
+
+.quick-actions md-filled-button[disabled] {
+    opacity: 0.5;
+}
+
+/* Update banner */
+.update-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex-shrink: 0;
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+}
+
+.update-banner[hidden] {
+    display: none;
+}
+
+.update-banner-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.update-banner-actions {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
 }
 
 /* Query box */

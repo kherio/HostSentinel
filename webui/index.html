@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>bindhosts</title>
+    <title>HostSentinel</title>
     <link rel="stylesheet" href="./index.css" type="text/css">
     <script type="module" crossorigin src="./index.js"></script>
     <script type="module" crossorigin src="./utils/docs.js"></script>
@@ -18,7 +18,7 @@
         </md-icon-button>
         <div class="title-container">
             <div>
-                <span id="title">bindhosts </span>
+                <span id="title">HostSentinel </span>
                 <span id="version-text"></span>
             </div>
             <div class="file-name-editor">
@@ -161,6 +161,18 @@
 
     <!-- Dialogs -->
     <div class="dialog-wrapper" unresolved>
+        <!-- Run output dialog (update, pause, resume, module update) -->
+        <md-dialog id="run-dialog" class="run-dialog">
+            <div slot="headline" id="run-title"></div>
+            <div slot="content">
+                <pre id="run-log" class="run-log"></pre>
+                <div id="run-status" class="run-status"></div>
+            </div>
+            <div slot="actions">
+                <md-text-button id="run-close" data-i18n="global_close">Close</md-text-button>
+            </div>
+        </md-dialog>
+
         <!-- Edit Hosts Dialog -->
         <md-dialog id="edit-hosts-dialog" class="input-dialog">
             <div slot="headline" data-i18n="edit_hosts_title">Edit Host</div>

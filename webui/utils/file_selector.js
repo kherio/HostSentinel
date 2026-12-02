@@ -1,4 +1,5 @@
 import { exec } from 'kernelsu-alt';
+import { escapeHtml } from './util.js';
 
 
 let fileType;
@@ -18,7 +19,7 @@ function updateCurrentPath() {
     // Create spans with data-path attribute for each segment
     const pathHTML = segments.map((segment, index) => {
         const fullPath = '/' + segments.slice(0, index + 1).join('/');
-        return `<span class="path-segment" data-path="${fullPath}">${segment}</span>`;
+        return `<span class="path-segment" data-path="${escapeHtml(fullPath)}">${escapeHtml(segment)}</span>`;
     }).join('<span class="separator">›</span>');
     
     currentPathElement.innerHTML = pathHTML;
@@ -90,7 +91,7 @@ async function listFiles(path, skipAnimation = false) {
                             '<path d="M320-240h320v-80H320v80Zm0-160h320v-80H320v80ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h320l240 240v480q0 33-23.5 56.5T720-80H240Zm280-520v-200H240v640h480v-440H520ZM240-800v200-200 640-640Z"/>'}
                     </svg>
                 </md-icon>
-                <span>${item.name}</span>
+                <span>${escapeHtml(item.name)}</span>
             `;
             itemElement.onclick = async () => {
                 if (item.isDirectory) {
@@ -162,7 +163,7 @@ function setupListeners() {
         if (currentPath === '') currentPath = '/storage/emulated/0';
         const currentPathElement = document.querySelector('.current-path');
         if (currentPathElement) {
-            currentPathElement.innerHTML = currentPath.split('/').filter(Boolean).join('<span class="separator">›</span>');
+            currentPathElement.innerHTML = currentPath.split('/').filter(Boolean).map(escapeHtml).join('<span class="separator">›</span>');
             currentPathElement.scrollTo({ 
                 left: currentPathElement.scrollWidth,
                 behavior: 'smooth'
@@ -206,7 +207,7 @@ export const FileSelector = {
         setupListeners();
 
         const currentPathElement = document.querySelector('.current-path');
-        currentPathElement.innerHTML = currentPath.split('/').filter(Boolean).join('<span class="separator">›</span>');
+        currentPathElement.innerHTML = currentPath.split('/').filter(Boolean).map(escapeHtml).join('<span class="separator">›</span>');
         currentPathElement.scrollTo({
             left: currentPathElement.scrollWidth,
             behavior: 'smooth'

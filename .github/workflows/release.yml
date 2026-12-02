@@ -14,6 +14,9 @@ on:
 env:
   MODULE_NAME: 'bindhosts'
 
+permissions:
+  contents: write
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -46,24 +49,29 @@ jobs:
 
     - name: Set variables
       id: setup
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         MODULE_DESC="Systemless hosts for APatch, KernelSU and Magisk."
         CURRENT_VERSION_CODE=$(jq -r .versionCode update.json)
-        PREVIOUS_VERSION_CODE=$(jq -r .versionCode <(git show HEAD~1:update.json))
         COMMIT_ID=$(git rev-parse --short HEAD)
         echo "ZIP_NAME=${{ env.MODULE_NAME }}_${CURRENT_VERSION_CODE}-${COMMIT_ID}" >> $GITHUB_ENV
-        echo "VERSION=$(jq -r .version update.json)" >> $GITHUB_ENV
-        CHANGELOG_RAW=$(git diff HEAD^ HEAD -- "CHANGELOG.md" | grep '^+[^+]' | sed 's/^+//')
+        VERSION=$(jq -r .version update.json)
+        echo "VERSION=$VERSION" >> $GITHUB_ENV
+        # notes = the changelog section of the version being released
+        # (works with merge, squash and rebase merges alike)
+        CHANGELOG_RAW=$(awk -v v="${VERSION#v}" '/^### /{p=(index($0,"### " v)==1); next} p' CHANGELOG.md)
         {
           echo "CHANGELOG<<EOF"
           echo -e "## ${{ env.MODULE_NAME }}\n${MODULE_DESC}\n\n---\n\n# Changelog:\n${CHANGELOG_RAW}"
           echo "EOF"
         } >> $GITHUB_ENV
         
-        if [ "$CURRENT_VERSION_CODE" -gt "$PREVIOUS_VERSION_CODE" ]; then
-          echo "version_changed=true" >> $GITHUB_ENV
-        else
+        # release only when this version has no release yet
+        if gh release view "$VERSION" > /dev/null 2>&1; then
           echo "version_changed=false" >> $GITHUB_ENV
+        else
+          echo "version_changed=true" >> $GITHUB_ENV
         fi
 
     - name: Upload artifact
@@ -85,6 +93,8 @@ jobs:
         cd ${{ env.MODULE_NAME }}
         zip -r ../${{ env.MODULE_NAME }}.zip .
         cd ..
+        # the in-module updater refuses a zip without this checksum
+        sha256sum ${{ env.MODULE_NAME }}.zip | sed 's/ .*//' > ${{ env.MODULE_NAME }}.zip.sha256
 
     - name: Create new release
       if: ${{ env.version_changed == 'true' }}
@@ -92,9 +102,29 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       with:
-        files: "${{ env.MODULE_NAME }}.zip"
+        files: |
+          ${{ env.MODULE_NAME }}.zip
+          ${{ env.MODULE_NAME }}.zip.sha256
         tag_name: "${{ env.VERSION }}"
         name: "Release ${{ env.VERSION }}"
         body: "${{ env.CHANGELOG }}"
         draft: false
         prerelease: false
+
+    # rolling pre-release used by "--install-canary" (replaces nightly.link)
+    - name: Zip canary
+      run: |
+        cd module
+        zip -r ../bindhosts-canary.zip .
+        cd ..
+        sha256sum bindhosts-canary.zip | sed 's/ .*//' > bindhosts-canary.zip.sha256
+
+    - name: Publish canary pre-release
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        gh release delete canary --cleanup-tag --yes || true
+        gh release create canary bindhosts-canary.zip bindhosts-canary.zip.sha256 \
+          --prerelease --target "$GITHUB_SHA" \
+          --title "Canary $(git rev-parse --short HEAD)" \
+          --notes "Automatic build of master. Untested, use at your own risk."
