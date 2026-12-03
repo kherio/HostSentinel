@@ -404,6 +404,7 @@ function setupModeBtn() {
  * Load hosts dynamically to avoid long loading time due to big hosts file
  * Load 30 each time, and load more when scroll to the bottom
  */
+let hostsLoadToken = 0;
 let hostLines = [], originalHostLines = [], currentIndex = 0, initialHeight = 0;
 const batchSize = 30;
 
@@ -422,18 +423,31 @@ async function getHosts() {
     }
     const hostsText = await response.text();
 
-    hostLines = hostsText
-        .trim()
-        .split('\n')
-        .filter(line => line && line[0] !== '#' && /\S\s+\S/.test(line)); // keep "ip domain" lines only, split when shown
-
-    // Store the original data
-    originalHostLines = [...hostLines];
-
+    // parse in slices so the page stays responsive with huge lists:
+    // the first rows show right after the first slice
+    const token = ++hostsLoadToken;
+    const all = [];
+    hostLines = all;
+    originalHostLines = all; // same array, it keeps filling up
     currentIndex = 0;
-    loadMoreHosts(() => {
-        initialHeight = hostList.offsetHeight;
-    });
+    let pos = 0, first = true;
+    const SLICE = 15000;
+    const parseSlice = () => {
+        if (token !== hostsLoadToken) return; // a newer load replaced this one
+        for (let n = 0; n < SLICE && pos < hostsText.length; n++) {
+            let end = hostsText.indexOf('\n', pos);
+            if (end === -1) end = hostsText.length;
+            const line = hostsText.slice(pos, end);
+            pos = end + 1;
+            if (line && line[0] !== '#' && /\S\s+\S/.test(line)) all.push(line); // "ip domain" lines only
+        }
+        if (first) {
+            first = false;
+            loadMoreHosts(() => { initialHeight = hostList.offsetHeight; });
+        }
+        if (pos < hostsText.length) setTimeout(parseSlice, 0);
+    };
+    parseSlice();
 
     // Scroll down to load more
     hostList.onscroll = () => {
