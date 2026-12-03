@@ -25,6 +25,11 @@ function updateStatus() {
         set('status-text', desc);
         set('version-text', pick(data, 'version'));
         try { localStorage.setItem('hs_status', desc); } catch { /* storage is optional */ }
+        if (!/blocked:\s*\d+/.test(desc) && !/disabled|AdAway|unwritable/i.test(desc)) countHostsFallback();
+        else {
+            const b = desc.match(/blocked:\s*(\d+)/)?.[1], c = desc.match(/custom:\s*(\d+)/)?.[1];
+            if (b !== undefined) try { localStorage.setItem('hs_counts', JSON.stringify({ blocked: b, custom: c })); } catch { /* optional */ }
+        }
     }).catch(error => {
         console.error('Error fetching module.prop:', error);
         set('status-text', 'Unknown');
@@ -39,6 +44,20 @@ function updateStatus() {
 }
 
 /** Paint the last known status right away, the fresh one replaces it a moment later */
+/**
+ * Count blocked and custom entries straight from the hosts file
+ * (used until the next update writes them to module.prop)
+ */
+async function countHostsFallback() {
+    const f = `${moduleDirectory}/system/etc/hosts`;
+    const r = await exec(`grep -c "^0\\.0\\.0\\.0 " ${f}; grep -vEc "^0\\.0\\.0\\.0 |^127\\.0\\.0\\.1 localhost|^::1 localhost|^#|^$" ${f}`);
+    const [blocked, custom] = r.stdout.trim().split('\n');
+    if (!/^\d+$/.test(blocked) || !/^\d+$/.test(custom)) return;
+    document.getElementById('stat-blocked').textContent = Number(blocked).toLocaleString(lang);
+    document.getElementById('stat-custom').textContent = Number(custom).toLocaleString(lang);
+    try { localStorage.setItem('hs_counts', JSON.stringify({ blocked, custom })); } catch { /* optional */ }
+}
+
 function renderCachedStatus() {
     try {
         const desc = localStorage.getItem('hs_status');
@@ -78,8 +97,15 @@ function renderStatus(desc) {
     box.dataset.parsed = 'true';
     document.getElementById('status-header').textContent = getString(`status_state_${state}`);
 
-    const blocked = desc.match(/blocked:\s*(\d+)/)?.[1];
-    const custom = desc.match(/custom:\s*(\d+)/)?.[1];
+    let blocked = desc.match(/blocked:\s*(\d+)/)?.[1];
+    let custom = desc.match(/custom:\s*(\d+)/)?.[1];
+    if (blocked === undefined) {
+        // module.prop has no counters yet (fresh install): show the last known ones
+        try {
+            const c = JSON.parse(localStorage.getItem('hs_counts') || 'null');
+            if (c) ({ blocked, custom } = c);
+        } catch { /* storage is optional */ }
+    }
     document.getElementById('stat-blocked').textContent = blocked !== undefined ? Number(blocked).toLocaleString(lang) : '-';
     document.getElementById('stat-custom').textContent = custom !== undefined ? Number(custom).toLocaleString(lang) : '-';
 
@@ -96,10 +122,24 @@ function renderStatus(desc) {
  * Show how long ago the hosts file was updated
  * @returns {Promise<void>}
  */
+function showUpdated(epoch) {
+    const target = document.getElementById('stat-updated');
+    const minutes = Math.round((Date.now() / 1000 - epoch) / 60);
+    const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto', style: 'short' });
+    if (minutes < 60) target.textContent = rtf.format(-Math.max(minutes, 0), 'minute');
+    else if (minutes < 60 * 24) target.textContent = rtf.format(-Math.round(minutes / 60), 'hour');
+    else target.textContent = rtf.format(-Math.round(minutes / 60 / 24), 'day');
+}
+
 async function updateLastModified() {
     const target = document.getElementById('stat-updated');
-    // stat on the webui link is instant, the script is only the fallback
-    let result = await exec(`stat -L -c %Y ${moduleDirectory}/webroot/link/hosts.txt`);
+    // paint the last known value right away
+    try {
+        const cached = Number(localStorage.getItem('hs_epoch'));
+        if (cached) showUpdated(cached);
+    } catch { /* storage is optional */ }
+    // the hosts file always exists, stat on it is instant; the script is only the fallback
+    let result = await exec(`stat -L -c %Y ${moduleDirectory}/system/etc/hosts`);
     if (result.errno !== 0 || !Number(result.stdout.trim())) {
         result = await exec(`sh ${moduleDirectory}/HostSentinel.sh --hosts-epoch`);
     }
@@ -108,11 +148,8 @@ async function updateLastModified() {
         target.textContent = getString('status_never');
         return;
     }
-    const minutes = Math.round((Date.now() / 1000 - epoch) / 60);
-    const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto', style: 'short' });
-    if (minutes < 60) target.textContent = rtf.format(-Math.max(minutes, 0), 'minute');
-    else if (minutes < 60 * 24) target.textContent = rtf.format(-Math.round(minutes / 60), 'hour');
-    else target.textContent = rtf.format(-Math.round(minutes / 60 / 24), 'day');
+    showUpdated(epoch);
+    try { localStorage.setItem('hs_epoch', String(epoch)); } catch { /* optional */ }
 }
 
 /**

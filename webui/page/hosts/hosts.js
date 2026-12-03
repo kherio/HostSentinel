@@ -130,7 +130,9 @@ function displayHostsList(lines, fileType) {
     // "show more" option
     const showInitialLimit = 4;
     const minItemsForShowMore = 6; // Only show "Show More" when there are at least 6 items
-    const hasMoreItems = lines.length >= minItemsForShowMore;
+    // under a selected filter its list is always shown in full
+    const filterOpen = activeFilter !== 'all' && GROUPS[activeFilter]?.includes(fileType);
+    const hasMoreItems = !filterOpen && lines.length >= minItemsForShowMore;
     const initialLines = hasMoreItems ? lines.slice(0, showInitialLimit) : lines;
     
     // Function to create list items
@@ -498,7 +500,11 @@ function setupToolbar() {
     search.placeholder = getString('hosts_search');
     search.addEventListener('input', () => { searchQuery = search.value; refreshVisibility(); });
     document.querySelectorAll('#hosts-chips .chip').forEach(chip => {
-        chip.onclick = () => { activeFilter = chip.dataset.filter; refreshVisibility(); };
+        chip.onclick = () => {
+            activeFilter = chip.dataset.filter;
+            refreshVisibility();
+            window.scrollTo?.(0, 0);
+        };
     });
 }
 
