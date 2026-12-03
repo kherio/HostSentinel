@@ -208,4 +208,9 @@
     <string name="check_removed">Removed %s source(s)</string>
     <string name="hosts_source_dead">Dead link (HTTP %s)</string>
     <string name="check_dead_title">Dead links</string>
+    <string name="add_desc_sources">Add a blocklist from the internet: a link to a hosts file or a list of domains. Its domains are downloaded and blocked on every update.</string>
+    <string name="add_desc_sources_whitelist">Add a link to a list of domains that must never be blocked. It is downloaded on every update.</string>
+    <string name="add_desc_whitelist">Domains you always want to open, even if a blocklist contains them. One per line.</string>
+    <string name="add_desc_blacklist">Domains you want to block yourself. One per line.</string>
+    <string name="add_desc_custom">Advanced: lines like 93.184.215.14 example.com that send a domain to an IP address. Use 0.0.0.0 to block it.</string>
 </resources>

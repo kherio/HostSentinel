@@ -73,7 +73,8 @@ function refreshVisibility() {
             if (more && Number(more.dataset.total) <= MAX_AUTO_EXPAND) more.click();
         }
         // the import box is an action, it stays visible under "rules"
-        const hasContent = type === 'import_custom' ? !q : (rows.length > 0 && matches > 0);
+        // without a search every list stays visible, even empty, because its + button lives in the header
+        const hasContent = !q || matches > 0;
         const show = inFilter && hasContent;
         box.style.display = show ? '' : 'none';
         if (show) visibleBoxes++;
@@ -471,11 +472,11 @@ function setupHelpMenu() {
 }
 
 const ADD_TYPES = {
-    sources: { fail: "source_prompt_fail", placeholder: "https://adaway.org/hosts.txt" },
-    sources_whitelist: { fail: "sources_whitelist_prompt_fail", placeholder: "https://example.com/whitelist_txt" },
-    whitelist: { fail: "whitelist_prompt_fail", placeholder: "s.youtube.com" },
-    blacklist: { fail: "blacklist_prompt_fail", placeholder: "online-casino.com" },
-    custom: { fail: "custom_prompt_fail", placeholder: "93.184.215.14 example.com" }
+    sources: { title: "source_title", fail: "source_prompt_fail", placeholder: "https://adaway.org/hosts.txt" },
+    sources_whitelist: { title: "sources_whitelist_title", fail: "sources_whitelist_prompt_fail", placeholder: "https://example.com/whitelist_txt" },
+    whitelist: { title: "whitelist_title", fail: "whitelist_prompt_fail", placeholder: "s.youtube.com" },
+    blacklist: { title: "blacklist_title", fail: "blacklist_prompt_fail", placeholder: "online-casino.com" },
+    custom: { title: "custom_title", fail: "custom_prompt_fail", placeholder: "93.184.215.14 example.com" }
 };
 
 /**
@@ -520,24 +521,26 @@ async function openCatalog() {
 function setupToolbar() {
     const dialog = document.getElementById('add-hosts-dialog');
     const input = document.getElementById('add-hosts-input');
-    const radios = () => [...dialog.querySelectorAll('md-radio')];
-    const currentType = () => (radios().find(r => r.checked) || { value: 'sources' }).value;
     const catalogBtn = document.getElementById('catalog-open');
-    const updatePlaceholder = () => {
-        input.label = ADD_TYPES[currentType()].placeholder;
-        catalogBtn.style.display = currentType() === 'sources' ? '' : 'none';
-    };
-    radios().forEach(r => r.addEventListener('change', updatePlaceholder));
+    let currentType = 'sources';
 
-    document.getElementById('hosts-add-open').addEventListener('click', () => {
-        input.value = "";
-        updatePlaceholder();
-        dialog.show();
+    // every box has its own + button, the dialog explains what that list is for
+    document.querySelectorAll('.box-add').forEach(btn => {
+        btn.title = getString('hosts_add');
+        btn.setAttribute('aria-label', getString('hosts_add'));
+        btn.addEventListener('click', () => {
+            currentType = btn.dataset.add;
+            document.getElementById('add-hosts-title').textContent = getString(ADD_TYPES[currentType].title);
+            document.getElementById('add-hosts-desc').textContent = getString(`add_desc_${currentType}`);
+            input.label = ADD_TYPES[currentType].placeholder;
+            input.value = "";
+            catalogBtn.style.display = currentType === 'sources' ? '' : 'none';
+            dialog.show();
+        });
     });
     catalogBtn.addEventListener('click', () => { dialog.close(); openCatalog(); });
     document.getElementById('add-hosts-confirm').addEventListener('click', async () => {
-        const type = currentType();
-        if (await handleAdd(type, ADD_TYPES[type].fail, input.value)) dialog.close();
+        if (await handleAdd(currentType, ADD_TYPES[currentType].fail, input.value)) dialog.close();
     });
 
     // Search and chip filters

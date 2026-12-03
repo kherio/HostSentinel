@@ -7,6 +7,7 @@ Systemless hosts for APatch, KernelSU and Magisk
 ### 2.6.1 (HostSentinel)
 - webui + module: new "Check links" button in the Sources box tests every source and marks the dead ones (404, 403...); one tap removes them (`--check-sources`, `--remove-dead-sources`). Nothing is removed when there is no connection
 - module: sources can be plain domain lists (one hostname per line) and adblock lists (`||example.com^`); rules with options, paths or cosmetic filters are skipped
+- webui: adding entries is simpler: every list (Sources, Whitelist Sources, Whitelist, Blacklist, Custom Rules) has its own + button and the dialog explains what that list is for; empty lists stay visible
 - catalog: Hagezi entries use its `wildcard/*-onlydomains.txt` lists, the old `hosts/` paths no longer exist
 ### 2.6.0 (HostSentinel)
 - webui + module: "Where is it from?" in the Allow menu shows which source, blacklist entry or custom rule blocks a domain (`--why <domain>`)
