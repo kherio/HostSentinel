@@ -389,9 +389,14 @@ cache_file() { echo "$CACHE_DIR/$(printf %s "$1" | cksum | cut -d' ' -f1)"; }
 
 # hosts-format sanitizer, stdin -> stdout
 # strips comments, CRLF, tabs and extra spaces, converts 127.0.0.1 to 0.0.0.0
+# turns adblock "||domain^" rules and plain domain lists into hosts lines
 # and drops everything that is not "<ip> <hostname> [hostname...]"
 # (html error pages, garbage, etc). custom rulesets with other IPs are kept
 clean_hosts() {
+	# cosmetic filters (##, #@#, #?#...) are not hostnames, drop them before comments are stripped
+	sed -E 's/\r$//; /[^ \t#]#[@?$%]?#/d' |
+	# adblock syntax: ||example.com^ becomes a plain hostname, rules with options or paths are left out
+	sed -E 's/^\|\|([A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+)\^$/\1/' |
 	sed 's/#.*//; s/\r$//; s/[[:space:]][[:space:]]*/ /g; s/^ //; s/ $//; s/^127\.0\.0\.1 /0.0.0.0 /' |
 	# plain domain lists (one hostname per line) get 0.0.0.0 in front
 	sed -E '/^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+$/{/^[0-9.]+$/!s/^/0.0.0.0 /}' |
@@ -421,6 +426,55 @@ compute_unique_stats() {
 	done < "$rwdir/source_stats" > "$rwdir/source_stats.new"
 	cp "$rwdir/source_stats.new" "$PERSISTENT_DIR/source_stats" 2>/dev/null
 	rm -f "$rwdir"/src.* "$rwdir/only_once" "$rwdir/source_stats.new"
+}
+
+# --check-sources: probe every url in sources.txt (also disabled ones), result in $PERSISTENT_DIR/source_check
+# one "<http code> <url>" per line, code 000 = no answer. prints "offline" when nothing answered at all
+check_sources() {
+	curl --version > /dev/null 2>&1 || { echo "[x] curl is needed"; return 1; }
+	out="$PERSISTENT_DIR/source_check"
+	tmp="$rwdir/check.$$"
+	mkdir -p "$tmp"
+	urls=$(sed 's/#.*//; s/^disabled|//' "$PERSISTENT_DIR/sources.txt" | grep http)
+	set -f
+	i=0; running=0
+	for url in $urls; do
+		i=$((i + 1))
+		(
+			code=$(curl -fLs -r 0-1023 --connect-timeout 10 --max-time 20 -o /dev/null -w '%{http_code}' "$url" 2>/dev/null)
+			# -f makes curl print the code and fail on >= 400, an empty answer means no connection at all
+			echo "${code:-000} $url" > "$tmp/$i"
+		) &
+		running=$((running + 1))
+		[ "$running" -ge "$MAX_PARALLEL" ] && { wait; running=0; }
+	done
+	wait
+	set +f
+	cat "$tmp"/* > "$out" 2>/dev/null || : > "$out"
+	rm -rf "$tmp"
+	if [ -s "$out" ] && [ "$(grep -vc '^000 ' "$out")" = 0 ]; then
+		echo offline
+	else
+		echo done
+	fi
+}
+
+# --remove-dead-sources: delete from sources.txt every url that answered with an error in the last check
+# (codes 000 are kept, they only mean there was no connection)
+remove_dead_sources() {
+	[ -s "$PERSISTENT_DIR/source_check" ] || { echo 0; return; }
+	awk '
+		NR==FNR { if ($1 ~ /^[45][0-9][0-9]$/) dead[$2]=1; next }
+		{
+			line=$0; sub(/#.*/, "", line); sub(/^disabled\|/, "", line); gsub(/^[ \t]+|[ \t]+$/, "", line)
+			if (line in dead) { n++; next }
+			print
+		}
+		END { print n+0 > "/dev/stderr" }
+	' "$PERSISTENT_DIR/source_check" "$PERSISTENT_DIR/sources.txt" > "$PERSISTENT_DIR/sources.txt.new" 2> "$PERSISTENT_DIR/.removed"
+	cat "$PERSISTENT_DIR/sources.txt.new" > "$PERSISTENT_DIR/sources.txt"
+	rm -f "$PERSISTENT_DIR/sources.txt.new"
+	cat "$PERSISTENT_DIR/.removed"; rm -f "$PERSISTENT_DIR/.removed"
 }
 
 adblock() {
@@ -1141,6 +1195,8 @@ case "$1" in
 	--hosts-lastmod) hosts_lastmod; exit ;;
 	--hosts-epoch) hosts_epoch; exit ;;
 	--refresh-status) refresh_status; exit ;;
+	--check-sources) check_sources; exit $? ;;
+	--remove-dead-sources) remove_dead_sources; exit ;;
 	--why) why_blocked "$@"; exit $? ;;
 	--whitelist) instant_whitelist "$@"; exit ;;
 	--blacklist) instant_blacklist "$@"; exit $? ;;

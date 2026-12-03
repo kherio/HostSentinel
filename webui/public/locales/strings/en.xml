@@ -199,4 +199,13 @@
     <string name="hosts_filter_rules">Rules</string>
     <string name="hosts_empty">Nothing here yet. Tap + to add an entry.</string>
     <string name="tcpdump_allowed">Allowed</string>
+    <string name="check_sources">Check links</string>
+    <string name="check_running">Checking links…</string>
+    <string name="check_offline">No connection, links could not be checked</string>
+    <string name="check_all_ok">All links work</string>
+    <string name="check_dead_msg">%s source(s) no longer work (the server answered with an error). Remove them from the list?</string>
+    <string name="check_remove">Remove</string>
+    <string name="check_removed">Removed %s source(s)</string>
+    <string name="hosts_source_dead">Dead link (HTTP %s)</string>
+    <string name="check_dead_title">Dead links</string>
 </resources>

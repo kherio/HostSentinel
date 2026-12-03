@@ -218,6 +218,19 @@
             </div>
         </md-dialog>
 
+        <!-- Dead sources found by the check -->
+        <md-dialog id="dead-dialog" class="input-dialog">
+            <div slot="headline" data-i18n="check_dead_title"></div>
+            <div slot="content">
+                <div id="dead-msg"></div>
+                <div id="dead-list"></div>
+            </div>
+            <div slot="actions">
+                <md-text-button class="close-btn" data-i18n="global_close">Close</md-text-button>
+                <md-text-button id="dead-remove" data-i18n="check_remove"></md-text-button>
+            </div>
+        </md-dialog>
+
         <!-- Edit Hosts Dialog -->
         <md-dialog id="edit-hosts-dialog" class="input-dialog">
             <div slot="headline" data-i18n="edit_hosts_title">Edit Host</div>

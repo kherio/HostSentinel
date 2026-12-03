@@ -10,7 +10,11 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
+    gap: 8px;
 }
+.box-header h2 { margin-right: auto; }
+#dead-list { margin-top: 8px; font-size: 0.8em; word-break: break-all; color: var(--md-sys-color-on-surface-variant); }
+#dead-list div { padding: 2px 0; }
 
 .box-header md-outlined-icon-button {
     flex-shrink: 0;

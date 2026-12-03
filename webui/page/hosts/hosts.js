@@ -1,4 +1,4 @@
-import { exec, spawn } from 'kernelsu-alt';
+import { exec, spawn, toast } from 'kernelsu-alt';
 import { showPrompt, basePath, moduleDirectory, filePaths, fetchText, updateUIVisibility, shQuote, escapeHtml } from '../../utils/util.js';
 import { getString } from '../../utils/language.js';
 import { Compartment, EditorState } from '@codemirror/state';
@@ -34,6 +34,8 @@ async function loadFile(fileType) {
  * @returns {void}
  */
 let sourceStats = {};
+// last link check: url -> HTTP code (404, 403...), only the ones that answered with an error
+let deadSources = {};
 // lists bigger than this keep their "show more" button, rendering them all would freeze the page
 const MAX_AUTO_EXPAND = 300;
 let activeFilter = 'all', searchQuery = '';
@@ -123,6 +125,43 @@ async function loadSourceStats() {
     });
 }
 
+async function loadSourceCheck() {
+    deadSources = {};
+    const text = await fetchText('link/PERSISTENT_DIR/source_check', `${basePath}/source_check`, false).catch(() => "");
+    text.split('\n').forEach(l => {
+        const m = l.match(/^([45]\d\d) (\S+)$/);
+        if (m) deadSources[m[2]] = m[1];
+    });
+}
+
+/** Test every source link, offer to remove the ones that answer with an error */
+function checkSources() {
+    const btn = document.getElementById('check-sources');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    toast(getString('check_running'));
+    let out = '';
+    const proc = spawn('sh', [`${moduleDirectory}/HostSentinel.sh`, '--check-sources']);
+    proc.stdout.on('data', d => { out += d; });
+    proc.on('exit', async () => {
+        btn.disabled = false;
+        if (out.includes('offline')) { toast(getString('check_offline')); return; }
+        await loadSourceCheck();
+        loadFile('sources');
+        const dead = Object.entries(deadSources);
+        if (!dead.length) { toast(getString('check_all_ok')); return; }
+        const dialog = document.getElementById('dead-dialog');
+        document.getElementById('dead-msg').textContent = getString('check_dead_msg', String(dead.length));
+        const list = document.getElementById('dead-list');
+        list.replaceChildren(...dead.map(([url, code]) => {
+            const row = document.createElement('div');
+            row.textContent = `${code} · ${url}`;
+            return row;
+        }));
+        dialog.show();
+    });
+}
+
 /** Replace one exact line in a file without interpreting it in the shell */
 function replaceLine(file, oldLine, newLine) {
     return exec(`OLD=${shQuote(oldLine)} NEW=${shQuote(newLine)} awk 'BEGIN{o=ENVIRON["OLD"];n=ENVIRON["NEW"]} $0==o{print n;next}{print}' ${file} > ${file}.tmp && cat ${file}.tmp > ${file}; rm -f ${file}.tmp`);
@@ -168,7 +207,7 @@ function displayHostsList(lines, fileType) {
                 </div>` : ""}
                 <div class="link-text-wrap">
                     <div class="link-text">${escapeHtml(name || url)}</div>
-                    ${fileType === "sources" && url in sourceStats ? `<div class="link-sub${sourceStats[url].count < 0 ? ' failed' : ''}">${escapeHtml(sourceStatText(sourceStats[url]))}</div>` : ''}
+                    ${fileType === "sources" && url in deadSources ? `<div class="link-sub failed">${escapeHtml(getString('hosts_source_dead', deadSources[url]))}</div>` : fileType === "sources" && url in sourceStats ? `<div class="link-sub${sourceStats[url].count < 0 ? ' failed' : ''}">${escapeHtml(sourceStatText(sourceStats[url]))}</div>` : ''}
                 </div>
 
                 <!-- Domain count (sources) and switch (custom hosts and sources) -->
@@ -904,12 +943,23 @@ export function mount() {
     actionBtn.onclick = () => runHostSentinel("--action");
     forceUpdateButton.onclick = () => runHostSentinel("--force-update");
     importBtn.onclick = () => importCustomHost();
+    const checkBtn = document.getElementById('check-sources');
+    checkBtn.title = getString('check_sources');
+    checkBtn.setAttribute('aria-label', getString('check_sources'));
+    checkBtn.onclick = checkSources;
+    document.getElementById('dead-remove').onclick = async () => {
+        document.getElementById('dead-dialog').close();
+        const n = (await exec(`sh ${moduleDirectory}/HostSentinel.sh --remove-dead-sources`)).stdout.trim();
+        deadSources = {};
+        loadFile('sources');
+        toast(getString('check_removed', n || '0'));
+    };
 }
 
 // Lifecycle: Each time page becomes visible
 export function onShow() {
     updateUIVisibility();
-    loadSourceStats().finally(() => ["custom", "sources", "blacklist", "whitelist", "sources_whitelist"].forEach(loadFile));
+    Promise.all([loadSourceStats(), loadSourceCheck()]).finally(() => ["custom", "sources", "blacklist", "whitelist", "sources_whitelist"].forEach(loadFile));
     getCustomHostsList();
 }
 
