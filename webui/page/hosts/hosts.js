@@ -34,6 +34,8 @@ async function loadFile(fileType) {
  * @returns {void}
  */
 let sourceStats = {};
+// lists bigger than this keep their "show more" button, rendering them all would freeze the page
+const MAX_AUTO_EXPAND = 300;
 let activeFilter = 'all', searchQuery = '';
 const listCounts = {};
 const GROUPS = {
@@ -64,7 +66,10 @@ function refreshVisibility() {
         box.querySelectorAll('md-divider, .show-more-item').forEach(d => { d.style.display = q ? 'none' : ''; });
         const inFilter = activeFilter === 'all' || activeFilter === group;
         // a selected filter shows its whole list, not the collapsed preview
-        if (inFilter && activeFilter !== 'all') box.querySelector('.show-more-item')?.click();
+        if (inFilter && activeFilter !== 'all') {
+            const more = box.querySelector('.show-more-item');
+            if (more && Number(more.dataset.total) <= MAX_AUTO_EXPAND) more.click();
+        }
         // the import box is an action, it stays visible under "rules"
         const hasContent = type === 'import_custom' ? !q : (rows.length > 0 && matches > 0);
         const show = inFilter && hasContent;
@@ -132,7 +137,7 @@ function displayHostsList(lines, fileType) {
     const minItemsForShowMore = 6; // Only show "Show More" when there are at least 6 items
     // under a selected filter its list is always shown in full
     const filterOpen = activeFilter !== 'all' && GROUPS[activeFilter]?.includes(fileType);
-    const hasMoreItems = !filterOpen && lines.length >= minItemsForShowMore;
+    const hasMoreItems = !(filterOpen && lines.length <= MAX_AUTO_EXPAND) && lines.length >= minItemsForShowMore;
     const initialLines = hasMoreItems ? lines.slice(0, showInitialLimit) : lines;
     
     // Function to create list items
@@ -291,6 +296,7 @@ function displayHostsList(lines, fileType) {
         listElement.appendChild(document.createElement("md-divider"));
         const showMoreItem = document.createElement("div");
         showMoreItem.className = "show-more-item";
+        showMoreItem.dataset.total = lines.length;
         // Special styling to make it visually distinct
         showMoreItem.innerHTML = getString('global_show_all', lines.length - showInitialLimit);
         listElement.appendChild(showMoreItem);
