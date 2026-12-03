@@ -778,6 +778,28 @@ hosts_lastmod () {
 }
 
 # unix time of the last hosts update, for the webui
+# --why <domain>: where a blocked domain comes from
+# prints "blacklist", "custom <file>" or "source <url>" lines
+why_blocked() {
+	shift
+	_d="$1"
+	if ! echo "$_d" | grep -qE '^[A-Za-z0-9._-]+$'; then
+		echo "[x] syntax: --why <domain>"
+		return 1
+	fi
+	_re="(^|[[:space:]])$(printf %s "$_d" | sed 's/\./\\./g')([[:space:]]|\$)"
+	grep -qixE "$_d" "$PERSISTENT_DIR/whitelist.txt" 2>/dev/null && echo "whitelist"
+	grep -qiE "$_re" "$PERSISTENT_DIR/blacklist.txt" 2>/dev/null && echo "blacklist"
+	for _f in "$PERSISTENT_DIR"/custom*.txt; do
+		[ -f "$_f" ] && grep -qiE "$_re" "$_f" && echo "custom $(basename "$_f")"
+	done
+	sed 's/#.*//; s/^disabled|//; /^[[:space:]]*$/d' "$PERSISTENT_DIR/sources.txt" 2>/dev/null | while read -r _u; do
+		_c=$(cache_file "$_u")
+		[ -s "$_c" ] && grep -qiE -m1 "$_re" "$_c" && echo "source $_u"
+	done
+	return 0
+}
+
 # after an install module.prop has no counters until the next update, restore them from the hosts file
 refresh_status() {
 	grep -q '^description=status: ' "$MODDIR/module.prop" && return 0
@@ -1117,6 +1139,7 @@ case "$1" in
 	--hosts-lastmod) hosts_lastmod; exit ;;
 	--hosts-epoch) hosts_epoch; exit ;;
 	--refresh-status) refresh_status; exit ;;
+	--why) why_blocked "$@"; exit $? ;;
 	--whitelist) instant_whitelist "$@"; exit ;;
 	--blacklist) instant_blacklist "$@"; exit $? ;;
 	--install-canary) install_latest_artifact; exit $? ;;

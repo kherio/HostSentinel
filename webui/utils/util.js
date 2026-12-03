@@ -21,9 +21,10 @@ export const moduleDirectory = "/data/adb/modules/HostSentinel";
  * Fetch a file and return its content as text, with a fallback to `exec cat`.
  * @param {string} url - The URL to fetch
  * @param {string} fallbackPath - The path to use with `exec cat` if fetch fails
+ * @param {boolean} [allowFallback=true] - Set false to skip the exec fallback
  * @returns {Promise<string>}
  */
-export async function fetchText(url, fallbackPath) {
+export async function fetchText(url, fallbackPath, allowFallback = true) {
     try {
         const response = await fetch(url);
         if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
@@ -32,6 +33,8 @@ export async function fetchText(url, fallbackPath) {
         }
         return await response.text();
     } catch {
+        // every exec starts a root shell and blocks the page while it runs
+        if (!allowFallback) throw new Error(`Failed to fetch ${url}`);
         const result = await exec(`cat "${fallbackPath}"`);
         if (result.errno === 0) {
             return result.stdout;

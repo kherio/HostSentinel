@@ -33,6 +33,24 @@ export async function allowDomains(domains, minutes = 0) {
 }
 
 /**
+ * Tell where a blocked domain comes from (sources, blacklist, custom rules)
+ * @param {string} domain
+ * @returns {Promise<void>}
+ */
+export async function showWhyBlocked(domain) {
+    const r = await exec(`sh ${moduleDirectory}/HostSentinel.sh --why ${shQuote(domain)}`, { env: { WEBUI_QUIET: 'true' } });
+    const names = r.stdout.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+        const [kind, ...rest] = l.split(' ');
+        const arg = rest.join(' ');
+        if (kind === 'source') { try { return new URL(arg).hostname; } catch { return arg; } }
+        if (kind === 'blacklist') return getString('why_blacklist');
+        if (kind === 'custom') return arg;
+        return null;
+    }).filter(Boolean);
+    showPrompt(names.length ? getString('why_result', domain, [...new Set(names)].join(', ')) : getString('why_unknown', domain));
+}
+
+/**
  * Menu with "allow always" / "allow 1 hour" next to a button
  * @param {HTMLElement} anchor
  * @param {string[]} domains
@@ -41,6 +59,7 @@ export async function allowDomains(domains, minutes = 0) {
 export function openAllowMenu(anchor, domains, done) {
     openRowMenu(anchor, [
         { icon: 'check', label: getString('allow_always'), run: async () => done(await allowDomains(domains, 0), 0) },
-        { icon: 'timer', label: getString('allow_one_hour'), run: async () => done(await allowDomains(domains, TEMP_ALLOW_MINUTES), TEMP_ALLOW_MINUTES) }
+        { icon: 'timer', label: getString('allow_one_hour'), run: async () => done(await allowDomains(domains, TEMP_ALLOW_MINUTES), TEMP_ALLOW_MINUTES) },
+        { icon: 'info', label: getString('why_item'), run: () => showWhyBlocked(domains[0]) }
     ]);
 }

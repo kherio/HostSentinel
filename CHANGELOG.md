@@ -4,6 +4,10 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 2.6.0 (HostSentinel)
+- webui + module: "Where is it from?" in the Allow menu shows which source, blacklist entry or custom rule blocks a domain (`--why <domain>`)
+- webui: Home warns when sources failed in the last update or when scheduled updates stopped working (hosts older than 3 days)
+- webui: Hosts and More open with fewer shell calls (one batched call instead of several), no shell fallback for missing list files
 ### 2.5.1 (HostSentinel)
 - webui: selecting a filter in Hosts shows its full list instead of the collapsed preview
 - webui: Home counters and last update show right after an install or update (cached values, direct hosts file stat, count fallback)

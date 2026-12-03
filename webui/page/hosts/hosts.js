@@ -17,7 +17,7 @@ import { CATALOG } from '../../utils/catalog.js';
  * @returns {Promise<void>}
  */
 async function loadFile(fileType) {
-    const content = await fetchText('link/PERSISTENT_DIR/' + filePaths[fileType], `${basePath}/${filePaths[fileType]}`).catch(() => "");
+    const content = await fetchText('link/PERSISTENT_DIR/' + filePaths[fileType], `${basePath}/${filePaths[fileType]}`, false).catch(() => "");
     const lines = content
         .split("\n")
         .map(line => line)

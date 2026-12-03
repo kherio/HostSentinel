@@ -171,6 +171,13 @@
     <string name="schedule_wifi">Solo con Wi-Fi</string>
     <string name="schedule_wifi_short">solo Wi-Fi</string>
     <string name="schedule_no_days">Elige al menos un día</string>
+    <string name="why_item">¿De dónde viene?</string>
+    <string name="why_blacklist">tu lista negra</string>
+    <string name="why_result">%s se bloquea por: %s</string>
+    <string name="why_unknown">%s: sin fuente conocida (puede ser una regla propia o se limpió la caché de fuentes)</string>
+    <string name="alert_review">Revisar</string>
+    <string name="alert_sources_failed">%d fuentes fallaron en la última actualización</string>
+    <string name="alert_stale">Hosts sin actualizar desde hace %d días pese al horario</string>
     <string name="auto_update_title">Actualización automática</string>
     <string name="auto_update_off">Desactivada</string>
     <string name="auto_update_next">Próxima ejecución: %s</string>
