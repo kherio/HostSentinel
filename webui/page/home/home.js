@@ -404,51 +404,36 @@ function setupModeBtn() {
  * Load hosts dynamically to avoid long loading time due to big hosts file
  * Load 30 each time, and load more when scroll to the bottom
  */
-let hostsLoadToken = 0;
-let hostLines = [], originalHostLines = [], currentIndex = 0, initialHeight = 0;
+let currentQuery = '', shown = 0, exhausted = false, loadingMore = false, initialHeight = 0;
 const batchSize = 30;
+const HOST_LINE_RE = "^[^#[:space:]][^[:space:]]*[[:space:]]+[^[:space:]]";
 
 /**
- * Get hosts from hosts.txt and display them in the UI
+ * Read one page of the hosts file with the shell, nothing big ever reaches the page
+ * @param {string} query - Case insensitive text to look for, empty for everything
+ * @param {number} from - First line (1 based) of the filtered output
+ * @param {number} count - How many lines
+ * @returns {Promise<{lines: string[], failed: boolean}>}
+ */
+async function fetchHostLines(query, from, count) {
+    const file = `${moduleDirectory}/system/etc/hosts`;
+    const filter = query ? ` | grep -iF -e ${shQuote(query)}` : '';
+    const to = from + count - 1;
+    const r = await exec(`grep -E '${HOST_LINE_RE}' ${file}${filter} | sed -n '${from},${to}p;${to}q'`);
+    const lines = r.stdout.split('\n').filter(Boolean);
+    return { lines, failed: !lines.length && !!r.stderr && from === 1 };
+}
+
+/**
+ * Get hosts and display the first rows in the UI
  * @returns {Promise<void>}
  */
 async function getHosts() {
     const hostList = document.querySelector('.host-list-item');
     hostList.innerHTML = '';
-
-    const response = await fetch('link/hosts.txt');
-    if (!response.ok) {
-        hostList.innerHTML = getString('global_unsupported');
-        return;
-    }
-    const hostsText = await response.text();
-
-    // parse in slices so the page stays responsive with huge lists:
-    // the first rows show right after the first slice
-    const token = ++hostsLoadToken;
-    const all = [];
-    hostLines = all;
-    originalHostLines = all; // same array, it keeps filling up
-    currentIndex = 0;
-    let pos = 0, first = true;
-    const SLICE = 15000;
-    const parseSlice = () => {
-        if (token !== hostsLoadToken) return; // a newer load replaced this one
-        for (let n = 0; n < SLICE && pos < hostsText.length; n++) {
-            let end = hostsText.indexOf('\n', pos);
-            if (end === -1) end = hostsText.length;
-            const line = hostsText.slice(pos, end);
-            pos = end + 1;
-            if (line && line[0] !== '#' && /\S\s+\S/.test(line)) all.push(line); // "ip domain" lines only
-        }
-        if (first) {
-            first = false;
-            loadMoreHosts(() => { initialHeight = hostList.offsetHeight; });
-        }
-        if (pos < hostsText.length) setTimeout(parseSlice, 0);
-    };
-    parseSlice();
-
+    currentQuery = '';
+    shown = 0;
+    exhausted = false;
     // Scroll down to load more
     hostList.onscroll = () => {
         // Reset position
@@ -465,6 +450,7 @@ async function getHosts() {
             loadMoreHosts();
         }
     };
+    await loadMoreHosts(() => { initialHeight = hostList.offsetHeight; });
 }
 
 /**
@@ -472,10 +458,22 @@ async function getHosts() {
  * @param {Function} [callback] - Optional callback function to execute after loading more hosts
  * @returns {void}
  */
-function loadMoreHosts(callback) {
+async function loadMoreHosts(callback) {
+    if (loadingMore || exhausted) return;
+    loadingMore = true;
     const hostList = document.querySelector('.host-list-item');
-    for (let i = 0; i < batchSize && currentIndex < hostLines.length; i++, currentIndex++) {
-        const [hostIp, ...domains] = hostLines[currentIndex].trim().split(/\s+/);
+    const query = currentQuery;
+    const page = await fetchHostLines(query, shown + 1, batchSize);
+    loadingMore = false;
+    if (query !== currentQuery) return; // a new search replaced this page
+    if (!shown && page.failed) {
+        hostList.innerHTML = getString('global_unsupported');
+        return;
+    }
+    shown += page.lines.length;
+    if (page.lines.length < batchSize) exhausted = true;
+    for (const line of page.lines) {
+        const [hostIp, ...domains] = line.trim().split(/\s+/);
         const dataType = hostIp === "0.0.0.0" ? "block" : "custom";
         const hostItem = document.createElement('div');
         hostItem.className = 'scrollable-list';
@@ -554,7 +552,7 @@ async function handleRemove(event, domains) {
  * @returns {void}
  */
 function offerBlock(query, hostList) {
-    if (hostLines.length || !/^[a-z0-9._-]+\.[a-z0-9-]+$/.test(query)) return;
+    if (shown || !/^[a-z0-9._-]+\.[a-z0-9-]+$/.test(query)) return;
     const row = document.createElement('div');
     row.className = 'block-offer';
     row.innerHTML = `<span>${escapeHtml(getString('query_no_match'))}</span>`;
@@ -591,18 +589,13 @@ function setupQueryInput() {
     // Search functionality
     searchBtn.onclick = () => {
         const query = inputBox.value.trim().toLowerCase();
-        if (!query) getHosts();
-
-        // Always search from the original data
-        const filteredHosts = originalHostLines.filter(line => line.toLowerCase().includes(query));
-
-        // Clear current list
+        if (!query) { getHosts(); return; }
         hostList.scrollTo(0, 0);
         hostList.innerHTML = '';
-        currentIndex = 0;
-        hostLines = filteredHosts;
-        loadMoreHosts();
-        offerBlock(query, hostList);
+        currentQuery = query;
+        shown = 0;
+        exhausted = false;
+        loadMoreHosts().then(() => offerBlock(query, hostList));
     };
 
     // Search on enter
