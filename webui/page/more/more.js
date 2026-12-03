@@ -1,10 +1,11 @@
 import { exec, spawn } from 'kernelsu-alt';
-import { showPrompt, reboot, basePath, moduleDirectory, linkRedirect, filePaths, fetchText, updateUIVisibility, shQuote, escapeHtml } from '../../utils/util.js';
+import { showPrompt, reboot, basePath, moduleDirectory, linkRedirect, filePaths, fetchText, updateUIVisibility, escapeHtml } from '../../utils/util.js';
 import { checkForUpdate, runInDialog, startUpdate } from '../../utils/updater.js';
 import { getString } from '../../utils/language.js';
 import { FileSelector } from '../../utils/file_selector.js';
 import { addCopyToClipboardListeners, setupDocsMenu } from '../../utils/docs.js';
 import { formatCapturedLogs, capturedLogs } from '../../utils/log_catcher.js';
+import { openAllowMenu } from '../../utils/allow.js';
 
 let isDownloading = false;
 
@@ -279,17 +280,13 @@ function openTcpdumpTerminal() {
                 `;
                 const allowBtn = div.querySelector('.tcpdump-allow');
                 if (allowBtn) {
-                    allowBtn.onclick = async () => {
-                        allowBtn.disabled = true;
-                        const r = await exec(`sh ${moduleDirectory}/HostSentinel.sh --whitelist ${shQuote(domain)}`);
-                        if (r.errno === 0) {
+                    allowBtn.onclick = () => {
+                        openAllowMenu(allowBtn, [domain], (ok) => {
+                            if (!ok) return;
+                            allowBtn.disabled = true;
                             allowBtn.textContent = getString('tcpdump_allowed');
                             allowBtn.classList.add('done');
-                            showPrompt(getString('query_remove_prompt', domain));
-                        } else {
-                            allowBtn.disabled = false;
-                            showPrompt(getString('query_remove_error', domain), false);
-                        }
+                        });
                     };
                 }
                 document.querySelector('.tcpdump-content').appendChild(div);

@@ -279,3 +279,11 @@
 #status-box[data-state="active"] { background: color-mix(in srgb, #2e9e57 16%, var(--md-sys-color-surface-container)); }
 #status-box[data-state="paused"] { background: color-mix(in srgb, #e0a100 18%, var(--md-sys-color-surface-container)); }
 #status-box[data-state="error"] { background: color-mix(in srgb, var(--md-sys-color-error) 16%, var(--md-sys-color-surface-container)); }
+.auto-text { cursor: pointer; flex: 1; }
+.auto-sub::after { content: " ›"; }
+#schedule-days { display: flex; gap: 6px; flex-wrap: wrap; }
+#schedule-days button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--md-sys-color-outline); background: transparent; color: var(--md-sys-color-on-surface); font-family: inherit; font-size: 0.8em; }
+#schedule-days button.on { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-color: transparent; }
+.schedule-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 0.9em; }
+.schedule-field input[type="time"] { font-family: inherit; font-size: 1.1em; padding: 8px; border-radius: 8px; border: 1px solid var(--md-sys-color-outline); background: transparent; color: var(--md-sys-color-on-surface); }
+.schedule-wifi { flex-direction: row; align-items: center; justify-content: space-between; }

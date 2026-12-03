@@ -2,6 +2,7 @@ import { exec } from 'kernelsu-alt';
 import { showPrompt, reboot, basePath, moduleDirectory, setDeveloperOption, developerOption, fetchText, updateUIVisibility, escapeHtml, shQuote, linkRedirect } from '../../utils/util.js';
 import { checkForUpdate, runInDialog, startUpdate } from '../../utils/updater.js';
 import { setupDocsMenu } from '../../utils/docs.js';
+import { openAllowMenu } from '../../utils/allow.js';
 import { getString, lang } from '../../utils/language.js';
 import modes from './modes.json';
 
@@ -124,21 +125,34 @@ async function refreshAutoUpdate() {
     const row = document.getElementById('auto-row');
     if (['disabled', 'adaway'].includes(currentState)) { row.style.display = 'none'; return; }
     row.style.display = '';
-    const r = await exec(`grep HostSentinel.sh ${basePath}/crontabs/root`);
-    const line = r.errno === 0 ? r.stdout.split('\n')[0].trim() : '';
-    sw.selected = !!line;
-    if (!line) { info.textContent = getString('auto_update_off'); return; }
+    const r = await exec(`grep HostSentinel.sh ${basePath}/crontabs/root; test -f ${basePath}/wifi_only && echo WIFI`);
+    const out = r.errno === 0 || r.stdout ? r.stdout.split('\n') : [];
+    const line = (out[0] || '').trim();
+    const wifi = out.includes('WIFI');
+    sw.selected = !!line.includes('HostSentinel.sh');
+    if (!sw.selected) { info.textContent = getString('auto_update_off'); return; }
     const [min, hour, dom, mon, dow] = line.split(/\s+/);
-    if (/^\d+$/.test(min) && /^\d+$/.test(hour) && dom === '*' && mon === '*' && dow === '*') {
-        const next = new Date();
-        next.setHours(Number(hour), Number(min), 0, 0);
-        if (next <= new Date()) next.setDate(next.getDate() + 1);
+    let text;
+    if (/^\d+$/.test(min) && /^\d+$/.test(hour) && dom === '*' && mon === '*' && /^(\*|[0-6](,[0-6])*)$/.test(dow)) {
+        const days = dow === '*' ? [0, 1, 2, 3, 4, 5, 6] : dow.split(',').map(Number);
+        const now = new Date();
+        let next = null;
+        for (let i = 0; i < 8 && !next; i++) {
+            const d = new Date(now);
+            d.setDate(now.getDate() + i);
+            d.setHours(Number(hour), Number(min), 0, 0);
+            if (d > now && days.includes(d.getDay())) next = d;
+        }
         const when = new Intl.DateTimeFormat(lang, { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(next);
-        info.textContent = getString('auto_update_next', when);
+        text = getString('auto_update_next', when);
     } else {
-        info.textContent = getString('auto_update_schedule', line.split(/\s+/).slice(0, 5).join(' '));
+        text = getString('auto_update_schedule', line.split(/\s+/).slice(0, 5).join(' '));
     }
+    info.textContent = wifi ? `${text} · ${getString('schedule_wifi_short')}` : text;
+    scheduleState = { hour: Number(hour), min: Number(min), dow, wifi };
 }
+
+let scheduleState = { hour: 10, min: 0, dow: '*', wifi: false };
 
 function setupAutoUpdate() {
     const sw = document.getElementById('auto-switch');
@@ -147,6 +161,37 @@ function setupAutoUpdate() {
         if (r.errno !== 0) showPrompt(getString('run_failed'), false);
         refreshAutoUpdate();
     });
+
+    // schedule dialog: time, weekdays and wifi only
+    const dialog = document.getElementById('schedule-dialog');
+    const daysBox = document.getElementById('schedule-days');
+    const names = new Intl.DateTimeFormat(lang, { weekday: 'narrow' });
+    for (let d = 0; d < 7; d++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.day = d;
+        b.textContent = names.format(new Date(2023, 0, 1 + d)); // 2023-01-01 is a sunday
+        b.onclick = () => b.classList.toggle('on');
+        daysBox.appendChild(b);
+    }
+    document.getElementById('auto-text').onclick = () => {
+        const days = scheduleState.dow === '*' ? [0, 1, 2, 3, 4, 5, 6] : scheduleState.dow.split(',').map(Number);
+        daysBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', days.includes(Number(b.dataset.day))));
+        document.getElementById('schedule-time').value = `${String(scheduleState.hour).padStart(2, '0')}:${String(scheduleState.min).padStart(2, '0')}`;
+        document.getElementById('schedule-wifi').selected = scheduleState.wifi;
+        dialog.show();
+    };
+    document.getElementById('schedule-save').onclick = async () => {
+        const [hh, mm] = (document.getElementById('schedule-time').value || '10:00').split(':');
+        const on = [...daysBox.querySelectorAll('button.on')].map(b => b.dataset.day);
+        if (!on.length) { showPrompt(getString('schedule_no_days'), false); return; }
+        const days = on.length === 7 ? '*' : on.join(',');
+        const wifi = document.getElementById('schedule-wifi').selected ? 1 : 0;
+        const r = await exec(`sh ${moduleDirectory}/HostSentinel.sh --set-schedule ${hh} ${mm} ${shQuote(days)} ${wifi}`);
+        if (r.errno !== 0) { showPrompt(getString('run_failed'), false); return; }
+        dialog.close();
+        refreshAutoUpdate();
+    };
 }
 
 /**
@@ -403,7 +448,17 @@ function loadMoreHosts(callback) {
         if (dataType !== 'custom') {
             const removeBtn = hostItem.querySelector('.remove-btn');
             removeBtn.onclick = (e) => handleRemove(e, domains);
-            hostItem.querySelector('.allow-chip').onclick = (e) => { e.stopPropagation(); handleRemove(e, domains); };
+            const chip = hostItem.querySelector('.allow-chip');
+            chip.onclick = (e) => {
+                e.stopPropagation();
+                openAllowMenu(chip, domains, (ok) => {
+                    if (ok) {
+                        hostItem.nextElementSibling?.remove();
+                        hostItem.remove();
+                        updateStatus();
+                    }
+                });
+            };
         }
         hostItem.onclick = () => {
             const isRTL = document.documentElement.getAttribute('dir') === 'rtl';

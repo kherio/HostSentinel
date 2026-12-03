@@ -158,6 +158,19 @@
     <string name="query_no_match">No match in the hosts file</string>
     <string name="query_block_prompt">%s blocked</string>
     <string name="query_block_error">Could not block %s</string>
+    <string name="allow_always">Allow always</string>
+    <string name="allow_one_hour">Allow for 1 hour</string>
+    <string name="allow_temp_prompt">%s allowed for 1 hour</string>
+    <string name="catalog_browse">Browse catalog</string>
+    <string name="catalog_title">Source catalog</string>
+    <string name="catalog_added">Added</string>
+    <string name="catalog_note_huge">very large list</string>
+    <string name="schedule_title">Update schedule</string>
+    <string name="schedule_time">Time</string>
+    <string name="schedule_days">Days</string>
+    <string name="schedule_wifi">Only on Wi-Fi</string>
+    <string name="schedule_wifi_short">Wi-Fi only</string>
+    <string name="schedule_no_days">Pick at least one day</string>
     <string name="auto_update_title">Auto-update</string>
     <string name="auto_update_off">Off</string>
     <string name="auto_update_next">Next run: %s</string>
@@ -170,6 +183,7 @@
     <string name="hosts_menu_delete">Delete</string>
     <string name="hosts_copied">Copied</string>
     <string name="hosts_domains">%s domains</string>
+    <string name="hosts_unique">%s unique</string>
     <string name="hosts_source_failed">Download failed</string>
     <string name="hosts_filter_all">All</string>
     <string name="hosts_filter_sources">Sources</string>

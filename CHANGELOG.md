@@ -4,6 +4,11 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 2.5.0 (HostSentinel)
+- webui: source catalog, add known blocklists with one tap from Hosts > Add
+- webui + module: configurable update schedule (time and weekdays) and an option to update only on Wi-Fi (`--set-schedule`, `--cron-update`)
+- webui + module: temporary allow, "Allow for 1 hour" on Home and in the network monitor; the domain is blocked again automatically, also after a reboot (`--allow-temp`, `--expire-temp`)
+- webui + module: each source shows how many domains it contributes that no other source has
 ### 2.4.1 (HostSentinel)
 - webui: Home counters appear faster (last status painted instantly, module files read in parallel, last update read with stat, long hosts list loaded afterwards)
 ### 2.4.0 (HostSentinel)

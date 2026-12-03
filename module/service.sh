@@ -193,6 +193,9 @@ apply_description & #fork in background
 # the result lands in $PERSISTENT_DIR/update_status, the webui shows it
 ( sleep 120; sh "$MODDIR/HostSentinel.sh" --check-update > /dev/null 2>&1 ) &
 
+# temporary allows: block again what expired while the device was off, re-arm the rest
+( sleep 30; sh "$MODDIR/HostSentinel.sh" --expire-temp > /dev/null 2>&1 ) &
+
 if [ ! "$APATCH" = true ] && [ ! "$KSU" = true ]; then
 	until [ "$(getprop sys.boot_completed)" = "1" ]; do
 		sleep 1
