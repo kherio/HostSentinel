@@ -171,6 +171,13 @@
     <string name="schedule_wifi">Only on Wi-Fi</string>
     <string name="schedule_wifi_short">Wi-Fi only</string>
     <string name="schedule_no_days">Pick at least one day</string>
+    <string name="why_item">Where is it from?</string>
+    <string name="why_blacklist">your blacklist</string>
+    <string name="why_result">%s is blocked by: %s</string>
+    <string name="why_unknown">%s: no known source (it may be a custom rule or the source cache was cleaned)</string>
+    <string name="alert_review">Review</string>
+    <string name="alert_sources_failed">%d sources failed in the last update</string>
+    <string name="alert_stale">Hosts not updated for %d days despite the schedule</string>
     <string name="auto_update_title">Auto-update</string>
     <string name="auto_update_off">Off</string>
     <string name="auto_update_next">Next run: %s</string>

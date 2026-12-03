@@ -263,6 +263,28 @@ function setupUpdateBanner() {
  * and show the banner when there is one
  * @returns {Promise<void>}
  */
+/**
+ * Warn about failed sources and a stale hosts file (reads files only, no shell)
+ * @returns {Promise<void>}
+ */
+async function refreshAlerts() {
+    const banner = document.getElementById('alert-banner');
+    const info = await loadHomeInfo();
+    const stats = await fetchText('link/PERSISTENT_DIR/source_stats', '', false).catch(() => '');
+    const failed = stats.split('\n').filter(l => /^-1 /.test(l)).length;
+    const days = info.epoch ? Math.floor((Date.now() / 1000 - info.epoch) / 86400) : 0;
+    // with scheduled updates on, anything older than 3 days means they are not working
+    const stale = !!info.cron && days >= 3;
+    const problems = [];
+    if (failed) problems.push(getString('alert_sources_failed', failed));
+    if (stale) problems.push(getString('alert_stale', days));
+    banner.hidden = !problems.length;
+    if (!problems.length) return;
+    document.getElementById('alert-title').textContent = problems[0];
+    document.getElementById('alert-sub').textContent = problems[1] || '';
+    document.getElementById('alert-review').onclick = () => document.getElementById('hosts')?.click();
+}
+
 let bgChecking = false; // one background check per session, even when it fails
 /**
  * Ask the script for a new check without blocking the page (it skips the network if the last one is recent)
@@ -646,6 +668,7 @@ export function onShow() {
     updateLastModified();
     refreshAutoUpdate();
     refreshUpdateBanner();
+    refreshAlerts();
     checkDevOption();
 }
 

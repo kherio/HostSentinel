@@ -53,14 +53,21 @@ async function toggleModuleUpdate() {
  * Action redirect WebUI toggle
  * @returns {void}
  */
-function checkMagisk() {
-    exec(`grep -q Magisk ${basePath}/root_manager.sh`)
-        .then(({ errno }) => {
-            if (errno === 0) {
-                document.getElementById('action-redirect-container').style.display = "flex";
-                checkRedirectStatus();
-            }
-        });
+function checkMagisk(info) {
+    if (info.magisk) {
+        document.getElementById('action-redirect-container').style.display = "flex";
+        checkRedirectStatus();
+    }
+}
+
+/**
+ * One shell call for what this page needs (every exec starts a root shell and blocks the page)
+ * @returns {Promise<{magisk: boolean, cron: boolean, tcpdump: boolean}>}
+ */
+function loadMoreInfo() {
+    return exec(`grep -q Magisk ${basePath}/root_manager.sh && echo MAGISK; grep -q HostSentinel.sh ${basePath}/crontabs/root && echo CRON; command -v tcpdump > /dev/null && echo TCPDUMP; true`)
+        .then(r => ({ magisk: /MAGISK/.test(r.stdout), cron: /CRON/.test(r.stdout), tcpdump: /TCPDUMP/.test(r.stdout) }))
+        .catch(() => ({ magisk: false, cron: false, tcpdump: true }));
 }
 
 /**
@@ -108,7 +115,7 @@ function checkRedirectStatus() {
  * Event listener for cron toggle
  * @returns {void}
  */
-function checkCronStatus() {
+function checkCronStatus(info) {
     const cronToggle = document.getElementById('toggle-cron');
 
     // Hide cron toggle when using AdAway
@@ -117,10 +124,7 @@ function checkCronStatus() {
             if (text.includes('AdAway')) {
                 document.getElementById('cron-toggle-container').style.display = 'none';
             } else {
-                exec(`grep -q HostSentinel.sh ${basePath}/crontabs/root`)
-                    .then(({ errno }) => {
-                        cronToggle.selected = errno === 0 ? true : false;
-                    });
+                cronToggle.selected = info.cron;
             }
         })
         .catch(error => {
@@ -145,7 +149,7 @@ async function toggleCron() {
                 showPrompt(getString('control_panel_cron_false'), false);
             }
         });
-        checkCronStatus();
+        loadMoreInfo().then(checkCronStatus);
     } else {
         console.error("Failed to toggle cron", result.stderr);
     }
@@ -210,12 +214,9 @@ function openLanguageMenu() {
  * Check availability of tcpdump
  * @returns {void}
  */
-function checkTcpdump() {
+function checkTcpdump(info) {
     if (import.meta.env.DEV) return; // vite debug
-    exec("command -v tcpdump")
-        .then(({ errno }) => {
-            if (errno !== 0) document.getElementById('tcpdump-container').style.display = 'none';
-        })
+    if (!info.tcpdump) document.getElementById('tcpdump-container').style.display = 'none';
 }
 
 let setupTcpdumpTerminal = false, contentBox = false;
@@ -528,9 +529,11 @@ export function mount() {
 export function onShow() {
     updateUIVisibility();
     checkUpdateStatus();
-    checkMagisk();
-    checkCronStatus();
-    checkTcpdump();
+    loadMoreInfo().then(info => {
+        checkMagisk(info);
+        checkCronStatus(info);
+        checkTcpdump(info);
+    });
 }
 
 // Lifecycle: Each time page is hidden

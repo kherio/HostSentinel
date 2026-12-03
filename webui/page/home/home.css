@@ -121,6 +121,21 @@
     margin-left: auto;
 }
 
+.alert-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex-shrink: 0;
+    background-color: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+}
+
+.alert-banner[hidden] {
+    display: none;
+}
+
 /* Query box */
 #query-box {
     flex-shrink: 1;

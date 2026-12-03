@@ -26,9 +26,9 @@
   - https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext
 
 ### [Hagezi](https://github.com/hagezi/dns-blocklists)
-  - Light: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/hosts/light.txt
-  - Multi: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/hosts/multi.txt
-  - Pro: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/hosts/pro.txt
+  - Light: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/light-onlydomains.txt
+  - Multi: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/multi-onlydomains.txt
+  - Pro: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt
   - Theres more, check them out!
 
 ### [1Hosts](https://github.com/badmojr/1Hosts)
