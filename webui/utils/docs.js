@@ -7,7 +7,8 @@ import DOMPurify from "dompurify";
 
 const main = "https://raw.githubusercontent.com";
 const repo = "kherio/HostSentinel";
-const branch = "crowdin_docs";
+// the fork has no translation branch, the docs live on master
+const branch = "master";
 
 /**
  * Fetch documents from a link and display them in the specified element
