@@ -4,6 +4,8 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 2.5.1 (HostSentinel)
+- webui: selecting a filter in Hosts shows its full list instead of the collapsed preview
 ### 2.5.0 (HostSentinel)
 - webui: source catalog, add known blocklists with one tap from Hosts > Add
 - webui + module: configurable update schedule (time and weekdays) and an option to update only on Wi-Fi (`--set-schedule`, `--cron-update`)

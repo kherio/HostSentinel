@@ -63,6 +63,8 @@ function refreshVisibility() {
         });
         box.querySelectorAll('md-divider, .show-more-item').forEach(d => { d.style.display = q ? 'none' : ''; });
         const inFilter = activeFilter === 'all' || activeFilter === group;
+        // a selected filter shows its whole list, not the collapsed preview
+        if (inFilter && activeFilter !== 'all') box.querySelector('.show-more-item')?.click();
         // the import box is an action, it stays visible under "rules"
         const hasContent = type === 'import_custom' ? !q : (rows.length > 0 && matches > 0);
         const show = inFilter && hasContent;
