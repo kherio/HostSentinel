@@ -393,6 +393,8 @@ cache_file() { echo "$CACHE_DIR/$(printf %s "$1" | cksum | cut -d' ' -f1)"; }
 # (html error pages, garbage, etc). custom rulesets with other IPs are kept
 clean_hosts() {
 	sed 's/#.*//; s/\r$//; s/[[:space:]][[:space:]]*/ /g; s/^ //; s/ $//; s/^127\.0\.0\.1 /0.0.0.0 /' |
+	# plain domain lists (one hostname per line) get 0.0.0.0 in front
+	sed -E '/^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+$/{/^[0-9.]+$/!s/^/0.0.0.0 /}' |
 	grep -E '^([0-9]{1,3}(\.[0-9]{1,3}){3}|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*)( [A-Za-z0-9._-]+)+$'
 }
 
