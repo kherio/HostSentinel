@@ -8,6 +8,7 @@ Systemless hosts for APatch, KernelSU and Magisk
 - webui: selecting a filter in Hosts shows its full list instead of the collapsed preview
 - webui: Home counters and last update show right after an install or update (cached values, direct hosts file stat, count fallback)
 - webui: the Home host list is read in pages with the shell instead of loading the whole hosts file, so the module is usable right away
+- webui + module: opening Home no longer runs a blocking network update check (it reads the saved result and checks in the background), fewer shell calls at start, counters restored at boot
 ### 2.5.0 (HostSentinel)
 - webui: source catalog, add known blocklists with one tap from Hosts > Add
 - webui + module: configurable update schedule (time and weekdays) and an option to update only on Wi-Fi (`--set-schedule`, `--cron-update`)

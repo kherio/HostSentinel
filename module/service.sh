@@ -195,6 +195,8 @@ apply_description & #fork in background
 
 # temporary allows: block again what expired while the device was off, re-arm the rest
 ( sleep 30; sh "$MODDIR/HostSentinel.sh" --expire-temp > /dev/null 2>&1 ) &
+# restore the counters in module.prop when an install left them out
+( sleep 20; sh "$MODDIR/HostSentinel.sh" --refresh-status > /dev/null 2>&1 ) &
 
 if [ ! "$APATCH" = true ] && [ ! "$KSU" = true ]; then
 	until [ "$(getprop sys.boot_completed)" = "1" ]; do

@@ -1,6 +1,6 @@
-import { exec } from 'kernelsu-alt';
+import { exec, spawn } from 'kernelsu-alt';
 import { showPrompt, reboot, basePath, moduleDirectory, setDeveloperOption, developerOption, fetchText, updateUIVisibility, escapeHtml, shQuote, linkRedirect } from '../../utils/util.js';
-import { checkForUpdate, runInDialog, startUpdate } from '../../utils/updater.js';
+import { readUpdateStatus, runInDialog, startUpdate } from '../../utils/updater.js';
 import { setupDocsMenu } from '../../utils/docs.js';
 import { openAllowMenu } from '../../utils/allow.js';
 import { getString, lang } from '../../utils/language.js';
@@ -25,8 +25,7 @@ function updateStatus() {
         set('status-text', desc);
         set('version-text', pick(data, 'version'));
         try { localStorage.setItem('hs_status', desc); } catch { /* storage is optional */ }
-        if (!/blocked:\s*\d+/.test(desc) && !/disabled|AdAway|unwritable/i.test(desc)) countHostsFallback();
-        else {
+        {
             const b = desc.match(/blocked:\s*(\d+)/)?.[1], c = desc.match(/custom:\s*(\d+)/)?.[1];
             if (b !== undefined) try { localStorage.setItem('hs_counts', JSON.stringify({ blocked: b, custom: c })); } catch { /* optional */ }
         }
@@ -44,20 +43,6 @@ function updateStatus() {
 }
 
 /** Paint the last known status right away, the fresh one replaces it a moment later */
-/**
- * Count blocked and custom entries straight from the hosts file
- * (used until the next update writes them to module.prop)
- */
-async function countHostsFallback() {
-    const f = `${moduleDirectory}/system/etc/hosts`;
-    const r = await exec(`grep -c "^0\\.0\\.0\\.0 " ${f}; grep -vEc "^0\\.0\\.0\\.0 |^127\\.0\\.0\\.1 localhost|^::1 localhost|^#|^$" ${f}`);
-    const [blocked, custom] = r.stdout.trim().split('\n');
-    if (!/^\d+$/.test(blocked) || !/^\d+$/.test(custom)) return;
-    document.getElementById('stat-blocked').textContent = Number(blocked).toLocaleString(lang);
-    document.getElementById('stat-custom').textContent = Number(custom).toLocaleString(lang);
-    try { localStorage.setItem('hs_counts', JSON.stringify({ blocked, custom })); } catch { /* optional */ }
-}
-
 function renderCachedStatus() {
     try {
         const desc = localStorage.getItem('hs_status');
@@ -131,6 +116,23 @@ function showUpdated(epoch) {
     else target.textContent = rtf.format(-Math.round(minutes / 60 / 24), 'day');
 }
 
+/**
+ * One shell call for everything the top of Home needs (every exec is a root shell start)
+ * @returns {Promise<{epoch: number, cron: string, wifi: boolean}>}
+ */
+let homeInfoPromise = null;
+function loadHomeInfo(fresh = false) {
+    if (!homeInfoPromise || fresh) {
+        homeInfoPromise = exec(`stat -L -c %Y ${moduleDirectory}/system/etc/hosts; echo "@@"; grep HostSentinel.sh ${basePath}/crontabs/root; echo "@@"; test -f ${basePath}/wifi_only && echo WIFI`)
+            .then(r => {
+                const [e, c, w] = (r.stdout || '').split('@@\n');
+                return { epoch: Number((e || '').trim()) || 0, cron: (c || '').trim().split('\n')[0], wifi: /WIFI/.test(w || '') };
+            })
+            .catch(() => ({ epoch: 0, cron: '', wifi: false }));
+    }
+    return homeInfoPromise;
+}
+
 async function updateLastModified() {
     const target = document.getElementById('stat-updated');
     // paint the last known value right away
@@ -139,12 +141,8 @@ async function updateLastModified() {
         if (cached) showUpdated(cached);
     } catch { /* storage is optional */ }
     // the hosts file always exists, stat on it is instant; the script is only the fallback
-    let result = await exec(`stat -L -c %Y ${moduleDirectory}/system/etc/hosts`);
-    if (result.errno !== 0 || !Number(result.stdout.trim())) {
-        result = await exec(`sh ${moduleDirectory}/HostSentinel.sh --hosts-epoch`);
-    }
-    const epoch = Number(result.stdout.trim());
-    if (result.errno !== 0 || !epoch) {
+    const { epoch } = await loadHomeInfo(true);
+    if (!epoch) {
         target.textContent = getString('status_never');
         return;
     }
@@ -162,10 +160,7 @@ async function refreshAutoUpdate() {
     const row = document.getElementById('auto-row');
     if (['disabled', 'adaway'].includes(currentState)) { row.style.display = 'none'; return; }
     row.style.display = '';
-    const r = await exec(`grep HostSentinel.sh ${basePath}/crontabs/root; test -f ${basePath}/wifi_only && echo WIFI`);
-    const out = r.errno === 0 || r.stdout ? r.stdout.split('\n') : [];
-    const line = (out[0] || '').trim();
-    const wifi = out.includes('WIFI');
+    const { cron: line, wifi } = await loadHomeInfo();
     sw.selected = !!line.includes('HostSentinel.sh');
     if (!sw.selected) { info.textContent = getString('auto_update_off'); return; }
     const [min, hour, dom, mon, dow] = line.split(/\s+/);
@@ -196,7 +191,7 @@ function setupAutoUpdate() {
     sw.addEventListener('change', async () => {
         const r = await exec(`sh ${moduleDirectory}/HostSentinel.sh --${sw.selected ? 'enable' : 'disable'}-cron`);
         if (r.errno !== 0) showPrompt(getString('run_failed'), false);
-        refreshAutoUpdate();
+        loadHomeInfo(true).then(refreshAutoUpdate);
     });
 
     // schedule dialog: time, weekdays and wifi only
@@ -227,7 +222,7 @@ function setupAutoUpdate() {
         const r = await exec(`sh ${moduleDirectory}/HostSentinel.sh --set-schedule ${hh} ${mm} ${shQuote(days)} ${wifi}`);
         if (r.errno !== 0) { showPrompt(getString('run_failed'), false); return; }
         dialog.close();
-        refreshAutoUpdate();
+        loadHomeInfo(true).then(refreshAutoUpdate);
     };
 }
 
@@ -268,9 +263,24 @@ function setupUpdateBanner() {
  * and show the banner when there is one
  * @returns {Promise<void>}
  */
+let bgChecking = false; // one background check per session, even when it fails
+/**
+ * Ask the script for a new check without blocking the page (it skips the network if the last one is recent)
+ * @param {{checked: number}|null} status - Last saved status
+ */
+function backgroundUpdateCheck(status) {
+    const stale = !status || Date.now() / 1000 - status.checked > 6 * 3600;
+    if (!stale || bgChecking) return;
+    bgChecking = true;
+    const proc = spawn('sh', [`${moduleDirectory}/HostSentinel.sh`, '--check-update'], { env: { WEBUI_QUIET: 'true' } });
+    proc.on('exit', () => refreshUpdateBanner());
+}
+
 async function refreshUpdateBanner() {
     const banner = document.getElementById('update-banner');
-    const { status } = await checkForUpdate(false);
+    // only read the saved result here: a network check inside exec freezes the page until it ends
+    const status = await readUpdateStatus();
+    backgroundUpdateCheck(status);
     if (!status?.available) {
         banner.hidden = true;
         return;

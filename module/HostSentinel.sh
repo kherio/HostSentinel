@@ -778,6 +778,17 @@ hosts_lastmod () {
 }
 
 # unix time of the last hosts update, for the webui
+# after an install module.prop has no counters until the next update, restore them from the hosts file
+refresh_status() {
+	grep -q '^description=status: ' "$MODDIR/module.prop" && return 0
+	tail -n 1 "$target_hostsfile" 2>/dev/null | grep -q '^# HostSentinel v' || return 0
+	custom=$( grep -vEc "0.0.0.0| localhost|#" $target_hostsfile)
+	blocked=$(grep -c "0.0.0.0" $target_hostsfile )
+	string="description=status: active ✅ | blocked: $blocked 🚫 | custom: $custom 🤖 $helper_mode"
+	sed -i "s/^description=.*/$string/g" $MODDIR/module.prop
+	echo "[+] status restored: blocked $blocked | custom $custom"
+}
+
 hosts_epoch () {
 	date -r "$target_hostsfile" +%s
 }
@@ -1105,6 +1116,7 @@ case "$1" in
 	--toggle-updatejson) toggle_updatejson; exit ;;
 	--hosts-lastmod) hosts_lastmod; exit ;;
 	--hosts-epoch) hosts_epoch; exit ;;
+	--refresh-status) refresh_status; exit ;;
 	--whitelist) instant_whitelist "$@"; exit ;;
 	--blacklist) instant_blacklist "$@"; exit $? ;;
 	--install-canary) install_latest_artifact; exit $? ;;
