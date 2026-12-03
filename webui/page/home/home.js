@@ -1,6 +1,6 @@
-import { exec } from 'kernelsu-alt';
+import { exec, spawn } from 'kernelsu-alt';
 import { showPrompt, reboot, basePath, moduleDirectory, setDeveloperOption, developerOption, fetchText, updateUIVisibility, escapeHtml, shQuote, linkRedirect } from '../../utils/util.js';
-import { checkForUpdate, runInDialog, startUpdate } from '../../utils/updater.js';
+import { readUpdateStatus, runInDialog, startUpdate } from '../../utils/updater.js';
 import { setupDocsMenu } from '../../utils/docs.js';
 import { openAllowMenu } from '../../utils/allow.js';
 import { getString, lang } from '../../utils/language.js';
@@ -25,6 +25,10 @@ function updateStatus() {
         set('status-text', desc);
         set('version-text', pick(data, 'version'));
         try { localStorage.setItem('hs_status', desc); } catch { /* storage is optional */ }
+        {
+            const b = desc.match(/blocked:\s*(\d+)/)?.[1], c = desc.match(/custom:\s*(\d+)/)?.[1];
+            if (b !== undefined) try { localStorage.setItem('hs_counts', JSON.stringify({ blocked: b, custom: c })); } catch { /* optional */ }
+        }
     }).catch(error => {
         console.error('Error fetching module.prop:', error);
         set('status-text', 'Unknown');
@@ -78,8 +82,15 @@ function renderStatus(desc) {
     box.dataset.parsed = 'true';
     document.getElementById('status-header').textContent = getString(`status_state_${state}`);
 
-    const blocked = desc.match(/blocked:\s*(\d+)/)?.[1];
-    const custom = desc.match(/custom:\s*(\d+)/)?.[1];
+    let blocked = desc.match(/blocked:\s*(\d+)/)?.[1];
+    let custom = desc.match(/custom:\s*(\d+)/)?.[1];
+    if (blocked === undefined) {
+        // module.prop has no counters yet (fresh install): show the last known ones
+        try {
+            const c = JSON.parse(localStorage.getItem('hs_counts') || 'null');
+            if (c) ({ blocked, custom } = c);
+        } catch { /* storage is optional */ }
+    }
     document.getElementById('stat-blocked').textContent = blocked !== undefined ? Number(blocked).toLocaleString(lang) : '-';
     document.getElementById('stat-custom').textContent = custom !== undefined ? Number(custom).toLocaleString(lang) : '-';
 
@@ -96,23 +107,47 @@ function renderStatus(desc) {
  * Show how long ago the hosts file was updated
  * @returns {Promise<void>}
  */
-async function updateLastModified() {
+function showUpdated(epoch) {
     const target = document.getElementById('stat-updated');
-    // stat on the webui link is instant, the script is only the fallback
-    let result = await exec(`stat -L -c %Y ${moduleDirectory}/webroot/link/hosts.txt`);
-    if (result.errno !== 0 || !Number(result.stdout.trim())) {
-        result = await exec(`sh ${moduleDirectory}/HostSentinel.sh --hosts-epoch`);
-    }
-    const epoch = Number(result.stdout.trim());
-    if (result.errno !== 0 || !epoch) {
-        target.textContent = getString('status_never');
-        return;
-    }
     const minutes = Math.round((Date.now() / 1000 - epoch) / 60);
     const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto', style: 'short' });
     if (minutes < 60) target.textContent = rtf.format(-Math.max(minutes, 0), 'minute');
     else if (minutes < 60 * 24) target.textContent = rtf.format(-Math.round(minutes / 60), 'hour');
     else target.textContent = rtf.format(-Math.round(minutes / 60 / 24), 'day');
+}
+
+/**
+ * One shell call for everything the top of Home needs (every exec is a root shell start)
+ * @returns {Promise<{epoch: number, cron: string, wifi: boolean}>}
+ */
+let homeInfoPromise = null;
+function loadHomeInfo(fresh = false) {
+    if (!homeInfoPromise || fresh) {
+        homeInfoPromise = exec(`stat -L -c %Y ${moduleDirectory}/system/etc/hosts; echo "@@"; grep HostSentinel.sh ${basePath}/crontabs/root; echo "@@"; test -f ${basePath}/wifi_only && echo WIFI`)
+            .then(r => {
+                const [e, c, w] = (r.stdout || '').split('@@\n');
+                return { epoch: Number((e || '').trim()) || 0, cron: (c || '').trim().split('\n')[0], wifi: /WIFI/.test(w || '') };
+            })
+            .catch(() => ({ epoch: 0, cron: '', wifi: false }));
+    }
+    return homeInfoPromise;
+}
+
+async function updateLastModified() {
+    const target = document.getElementById('stat-updated');
+    // paint the last known value right away
+    try {
+        const cached = Number(localStorage.getItem('hs_epoch'));
+        if (cached) showUpdated(cached);
+    } catch { /* storage is optional */ }
+    // the hosts file always exists, stat on it is instant; the script is only the fallback
+    const { epoch } = await loadHomeInfo(true);
+    if (!epoch) {
+        target.textContent = getString('status_never');
+        return;
+    }
+    showUpdated(epoch);
+    try { localStorage.setItem('hs_epoch', String(epoch)); } catch { /* optional */ }
 }
 
 /**
@@ -125,10 +160,7 @@ async function refreshAutoUpdate() {
     const row = document.getElementById('auto-row');
     if (['disabled', 'adaway'].includes(currentState)) { row.style.display = 'none'; return; }
     row.style.display = '';
-    const r = await exec(`grep HostSentinel.sh ${basePath}/crontabs/root; test -f ${basePath}/wifi_only && echo WIFI`);
-    const out = r.errno === 0 || r.stdout ? r.stdout.split('\n') : [];
-    const line = (out[0] || '').trim();
-    const wifi = out.includes('WIFI');
+    const { cron: line, wifi } = await loadHomeInfo();
     sw.selected = !!line.includes('HostSentinel.sh');
     if (!sw.selected) { info.textContent = getString('auto_update_off'); return; }
     const [min, hour, dom, mon, dow] = line.split(/\s+/);
@@ -159,7 +191,7 @@ function setupAutoUpdate() {
     sw.addEventListener('change', async () => {
         const r = await exec(`sh ${moduleDirectory}/HostSentinel.sh --${sw.selected ? 'enable' : 'disable'}-cron`);
         if (r.errno !== 0) showPrompt(getString('run_failed'), false);
-        refreshAutoUpdate();
+        loadHomeInfo(true).then(refreshAutoUpdate);
     });
 
     // schedule dialog: time, weekdays and wifi only
@@ -190,7 +222,7 @@ function setupAutoUpdate() {
         const r = await exec(`sh ${moduleDirectory}/HostSentinel.sh --set-schedule ${hh} ${mm} ${shQuote(days)} ${wifi}`);
         if (r.errno !== 0) { showPrompt(getString('run_failed'), false); return; }
         dialog.close();
-        refreshAutoUpdate();
+        loadHomeInfo(true).then(refreshAutoUpdate);
     };
 }
 
@@ -231,9 +263,24 @@ function setupUpdateBanner() {
  * and show the banner when there is one
  * @returns {Promise<void>}
  */
+let bgChecking = false; // one background check per session, even when it fails
+/**
+ * Ask the script for a new check without blocking the page (it skips the network if the last one is recent)
+ * @param {{checked: number}|null} status - Last saved status
+ */
+function backgroundUpdateCheck(status) {
+    const stale = !status || Date.now() / 1000 - status.checked > 6 * 3600;
+    if (!stale || bgChecking) return;
+    bgChecking = true;
+    const proc = spawn('sh', [`${moduleDirectory}/HostSentinel.sh`, '--check-update'], { env: { WEBUI_QUIET: 'true' } });
+    proc.on('exit', () => refreshUpdateBanner());
+}
+
 async function refreshUpdateBanner() {
     const banner = document.getElementById('update-banner');
-    const { status } = await checkForUpdate(false);
+    // only read the saved result here: a network check inside exec freezes the page until it ends
+    const status = await readUpdateStatus();
+    backgroundUpdateCheck(status);
     if (!status?.available) {
         banner.hidden = true;
         return;
@@ -367,37 +414,36 @@ function setupModeBtn() {
  * Load hosts dynamically to avoid long loading time due to big hosts file
  * Load 30 each time, and load more when scroll to the bottom
  */
-let hostLines = [], originalHostLines = [], currentIndex = 0, initialHeight = 0;
+let currentQuery = '', shown = 0, exhausted = false, loadingMore = false, initialHeight = 0;
 const batchSize = 30;
+const HOST_LINE_RE = "^[^#[:space:]][^[:space:]]*[[:space:]]+[^[:space:]]";
 
 /**
- * Get hosts from hosts.txt and display them in the UI
+ * Read one page of the hosts file with the shell, nothing big ever reaches the page
+ * @param {string} query - Case insensitive text to look for, empty for everything
+ * @param {number} from - First line (1 based) of the filtered output
+ * @param {number} count - How many lines
+ * @returns {Promise<{lines: string[], failed: boolean}>}
+ */
+async function fetchHostLines(query, from, count) {
+    const file = `${moduleDirectory}/system/etc/hosts`;
+    const filter = query ? ` | grep -iF -e ${shQuote(query)}` : '';
+    const to = from + count - 1;
+    const r = await exec(`grep -E '${HOST_LINE_RE}' ${file}${filter} | sed -n '${from},${to}p;${to}q'`);
+    const lines = r.stdout.split('\n').filter(Boolean);
+    return { lines, failed: !lines.length && !!r.stderr && from === 1 };
+}
+
+/**
+ * Get hosts and display the first rows in the UI
  * @returns {Promise<void>}
  */
 async function getHosts() {
     const hostList = document.querySelector('.host-list-item');
     hostList.innerHTML = '';
-
-    const response = await fetch('link/hosts.txt');
-    if (!response.ok) {
-        hostList.innerHTML = getString('global_unsupported');
-        return;
-    }
-    const hostsText = await response.text();
-
-    hostLines = hostsText
-        .trim()
-        .split('\n')
-        .filter(line => line && line[0] !== '#' && /\S\s+\S/.test(line)); // keep "ip domain" lines only, split when shown
-
-    // Store the original data
-    originalHostLines = [...hostLines];
-
-    currentIndex = 0;
-    loadMoreHosts(() => {
-        initialHeight = hostList.offsetHeight;
-    });
-
+    currentQuery = '';
+    shown = 0;
+    exhausted = false;
     // Scroll down to load more
     hostList.onscroll = () => {
         // Reset position
@@ -414,6 +460,7 @@ async function getHosts() {
             loadMoreHosts();
         }
     };
+    await loadMoreHosts(() => { initialHeight = hostList.offsetHeight; });
 }
 
 /**
@@ -421,10 +468,22 @@ async function getHosts() {
  * @param {Function} [callback] - Optional callback function to execute after loading more hosts
  * @returns {void}
  */
-function loadMoreHosts(callback) {
+async function loadMoreHosts(callback) {
+    if (loadingMore || exhausted) return;
+    loadingMore = true;
     const hostList = document.querySelector('.host-list-item');
-    for (let i = 0; i < batchSize && currentIndex < hostLines.length; i++, currentIndex++) {
-        const [hostIp, ...domains] = hostLines[currentIndex].trim().split(/\s+/);
+    const query = currentQuery;
+    const page = await fetchHostLines(query, shown + 1, batchSize);
+    loadingMore = false;
+    if (query !== currentQuery) return; // a new search replaced this page
+    if (!shown && page.failed) {
+        hostList.innerHTML = getString('global_unsupported');
+        return;
+    }
+    shown += page.lines.length;
+    if (page.lines.length < batchSize) exhausted = true;
+    for (const line of page.lines) {
+        const [hostIp, ...domains] = line.trim().split(/\s+/);
         const dataType = hostIp === "0.0.0.0" ? "block" : "custom";
         const hostItem = document.createElement('div');
         hostItem.className = 'scrollable-list';
@@ -503,7 +562,7 @@ async function handleRemove(event, domains) {
  * @returns {void}
  */
 function offerBlock(query, hostList) {
-    if (hostLines.length || !/^[a-z0-9._-]+\.[a-z0-9-]+$/.test(query)) return;
+    if (shown || !/^[a-z0-9._-]+\.[a-z0-9-]+$/.test(query)) return;
     const row = document.createElement('div');
     row.className = 'block-offer';
     row.innerHTML = `<span>${escapeHtml(getString('query_no_match'))}</span>`;
@@ -540,18 +599,13 @@ function setupQueryInput() {
     // Search functionality
     searchBtn.onclick = () => {
         const query = inputBox.value.trim().toLowerCase();
-        if (!query) getHosts();
-
-        // Always search from the original data
-        const filteredHosts = originalHostLines.filter(line => line.toLowerCase().includes(query));
-
-        // Clear current list
+        if (!query) { getHosts(); return; }
         hostList.scrollTo(0, 0);
         hostList.innerHTML = '';
-        currentIndex = 0;
-        hostLines = filteredHosts;
-        loadMoreHosts();
-        offerBlock(query, hostList);
+        currentQuery = query;
+        shown = 0;
+        exhausted = false;
+        loadMoreHosts().then(() => offerBlock(query, hostList));
     };
 
     // Search on enter
