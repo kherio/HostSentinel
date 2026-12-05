@@ -4,6 +4,8 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 2.7.1 (HostSentinel)
+- module: updates download only the lists that changed. Besides Last-Modified, the ETag of each list is sent back to the server (`If-None-Match`), so GitHub raw lists, which never send Last-Modified, now answer "not modified" instead of being downloaded again on every update
 ### 2.7.0 (HostSentinel)
 - webui: visual refresh. System sans-serif font everywhere, a bigger status card on Home (state icon, large blocked counter, moving bar while updating), pure black theme for OLED screens (switch in More), light haptic feedback
 - webui: clearer list names (Blocklists, Allowlists, Allowed, Blocked, Advanced rules) in English and Spanish
