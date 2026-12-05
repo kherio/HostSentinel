@@ -36,6 +36,8 @@ async function loadFile(fileType) {
 let sourceStats = {};
 // last link check: url -> HTTP code (404, 403...), only the ones that answered with an error
 let deadSources = {};
+// download size per source in bytes
+let sourceSizes = {};
 // lists bigger than this keep their "show more" button, rendering them all would freeze the page
 const MAX_AUTO_EXPAND = 300;
 let activeFilter = 'all', searchQuery = '';
@@ -51,6 +53,35 @@ const GROUPS = {
  * Show only the sections matching the chip filter and the search text,
  * hide empty ones and keep the chip counters up to date
  */
+// folded state per list, remembered between visits (sources start open, the rest folded)
+let folds = {};
+try { folds = JSON.parse(localStorage.getItem('hs_folds') || '{}'); } catch { folds = {}; }
+if (folds.sources === undefined) folds.sources = false;
+
+const CHEVRON = '<svg class="box-chevron" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M480-345 240-585l56-56 184 184 184-184 56 56-240 240Z"/></svg>';
+
+/** Make every list box collapsible from its title */
+function setupFolding() {
+    document.querySelectorAll('#page-hosts .box').forEach(box => {
+        const list = box.querySelector('[id$="-list"]');
+        const h2 = box.querySelector('.box-header h2');
+        const type = list?.id.replace(/-list$/, '');
+        if (!list || !h2 || type === 'import_custom') return;
+        box.dataset.foldable = '1';
+        // siblings of the title: data-i18n rewrites the h2 content and would wipe anything inside it
+        h2.insertAdjacentHTML('beforebegin', CHEVRON);
+        h2.insertAdjacentHTML('afterend', '<span class="box-count-wrap"><span class="box-count"></span></span>');
+        const toggle = () => {
+            if (searchQuery.trim() || activeFilter !== 'all') return;
+            folds[type] = !(folds[type] !== false);
+            try { localStorage.setItem('hs_folds', JSON.stringify(folds)); } catch { /* storage is optional */ }
+            refreshVisibility();
+        };
+        h2.addEventListener('click', toggle);
+        box.querySelector('.box-chevron').addEventListener('click', toggle);
+    });
+}
+
 function refreshVisibility() {
     const q = searchQuery.trim().toLowerCase();
     let visibleBoxes = 0;
@@ -67,6 +98,12 @@ function refreshVisibility() {
         });
         box.querySelectorAll('md-divider, .show-more-item').forEach(d => { d.style.display = q ? 'none' : ''; });
         const inFilter = activeFilter === 'all' || activeFilter === group;
+        // folded boxes open up while searching or filtering, so nothing hides a result
+        if (box.dataset.foldable) {
+            box.classList.toggle('folded', folds[type] !== false && !q && activeFilter === 'all');
+            const c = box.querySelector('.box-count');
+            if (c) c.textContent = listCounts[type] ? String(listCounts[type]) : '';
+        }
         // a selected filter shows its whole list, not the collapsed preview
         if (inFilter && activeFilter !== 'all') {
             const more = box.querySelector('.show-more-item');
@@ -111,14 +148,41 @@ function fallbackCopy(text, done) {
 }
 
 /** Load per-source stats written by HostSentinel.sh: "<count> <unique> <url>" per line, -1 = failed/unknown */
+/** One line under a source: colored dot (ok / empty or off / failed) + size + counts */
+function sourceSubLine(url, isDisabled) {
+    const dead = deadSources[url], st = sourceStats[url];
+    let level = 'ok', text = '';
+    if (isDisabled) { level = 'off'; text = getString('hosts_source_off'); }
+    else if (dead) { level = 'bad'; text = getString('hosts_source_dead', dead); }
+    else if (st) {
+        if (st.count < 0) level = 'bad';
+        else if (st.count === 0) level = 'warn';
+        text = sourceStatText(st);
+        if (st.count >= 0 && url in sourceSizes) text = `${formatSize(sourceSizes[url])} · ${text}`;
+    } else return '';
+    return `<div class="link-sub${level === 'bad' ? ' failed' : ''}"><span class="src-dot ${level}"></span>${escapeHtml(text)}</div>`;
+}
+
 function sourceStatText(st) {
     if (st.count < 0) return getString('hosts_source_failed');
     const base = getString('hosts_domains', st.count.toLocaleString());
     return st.unique < 0 ? base : `${base} · ${getString('hosts_unique', st.unique.toLocaleString())}`;
 }
 
+function formatSize(bytes) {
+    if (bytes >= 1048576) return `${(bytes / 1048576).toFixed(1)} MB`;
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 async function loadSourceStats() {
     sourceStats = {};
+    sourceSizes = {};
+    fetchText('link/PERSISTENT_DIR/source_sizes', `${basePath}/source_sizes`, false).catch(() => "").then(t => {
+        t.split('\n').forEach(l => {
+            const m = l.match(/^(\d+) (\S+)$/);
+            if (m) sourceSizes[m[2]] = parseInt(m[1], 10);
+        });
+    });
     const text = await fetchText('link/PERSISTENT_DIR/source_stats', `${basePath}/source_stats`).catch(() => "");
     text.split('\n').forEach(l => {
         const m = l.match(/^(-?\d+) (?:(-?\d+) )?(\S+)$/);
@@ -208,7 +272,7 @@ function displayHostsList(lines, fileType) {
                 </div>` : ""}
                 <div class="link-text-wrap">
                     <div class="link-text">${escapeHtml(name || url)}</div>
-                    ${fileType === "sources" && url in deadSources ? `<div class="link-sub failed">${escapeHtml(getString('hosts_source_dead', deadSources[url]))}</div>` : fileType === "sources" && url in sourceStats ? `<div class="link-sub${sourceStats[url].count < 0 ? ' failed' : ''}">${escapeHtml(sourceStatText(sourceStats[url]))}</div>` : ''}
+                    ${fileType === "sources" ? sourceSubLine(url, isDisabled) : ''}
                 </div>
 
                 <!-- Domain count (sources) and switch (custom hosts and sources) -->
@@ -254,6 +318,12 @@ function displayHostsList(lines, fileType) {
             const f = `${basePath}/${filePaths[fileType]}`;
             await exec(`grep -vxF -e ${shQuote(line)} ${f} > ${f}.tmp; cat ${f}.tmp > ${f}; rm -f ${f}.tmp`);
             removeEntry();
+            listCounts[fileType] = Math.max(0, (listCounts[fileType] || 1) - 1);
+            refreshVisibility();
+            showPrompt(getString('undo_removed', name || url), true, 6000, getString('undo'), async () => {
+                await exec(`printf '%s\\n' ${shQuote(line)} >> ${f}`);
+                loadFile(fileType);
+            });
         };
         const moreBtn = listItem.querySelector('.more-btn');
         if (moreBtn) {
@@ -938,6 +1008,7 @@ function setupRenameDialog() {
 // Lifecycle: Initial mount to DOM
 export function mount() {
     setupToolbar();
+    setupFolding();
     setupHelpMenu();
     setupDocsMenu();
     setupRenameDialog();

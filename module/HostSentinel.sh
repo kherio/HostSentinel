@@ -549,6 +549,8 @@ adblock() {
 	fresh_ok=0
 	# per source stats for the webui: "<valid entries> <unique entries> <url>", -1 if it failed
 	: > "$rwdir/source_stats"
+	# download size per source, shown next to the counts
+	: > "$rwdir/source_sizes"
 	set -f # urls may contain * or ?
 	i=0; running=0
 	for url in $sources ; do
@@ -577,11 +579,14 @@ adblock() {
 				continue ;;
 		esac
 		cache_file "$url" >> "$rwdir/used_cache"
+		echo "$(stat -c %s "$(cache_file "$url")" 2>/dev/null || echo 0) $url" >> "$rwdir/source_sizes"
 		echo "$(wc -l < "$rwdir/src.$i.clean" | tr -d ' ') @@$i $url" >> "$rwdir/source_stats"
 		echo "$(cache_file "$url").clean" >> "$rwdir/merge_list"
 		rm -f "$rwdir/src.$i.rc"
 	done
 	set +f
+	cp "$rwdir/source_sizes" "$PERSISTENT_DIR/source_sizes" 2>/dev/null
+	rm -f "$rwdir/source_sizes"
 
 	# nothing could be reached (offline), abort the update.
 	if [ "$fresh_ok" -eq 0 ] && [ "$total_downloads" -gt 0 ]; then

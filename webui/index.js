@@ -1,3 +1,6 @@
+// pure black on OLED unless the user switched it off
+try { if (localStorage.getItem('hs_amoled') !== '0') document.documentElement.classList.add('amoled'); } catch { /* storage is optional */ }
+
 import { initializeLogCatcher } from './utils/log_catcher.js';
 import { checkMMRL, setupSlideMenu, moduleDirectory } from './utils/util.js';
 import { loadTranslations } from './utils/language.js';
@@ -237,3 +240,11 @@ document.addEventListener('click', (e) => {
     const dialog = btn?.closest('#add-hosts-dialog, #catalog-dialog, #schedule-dialog, #dead-dialog, #diagnose-dialog');
     if (dialog) dialog.close();
 });
+
+
+// light haptic tick on switches, buttons and tabs
+document.addEventListener('click', e => {
+    if (e.target.closest?.('md-switch, md-filled-button, md-text-button, .bottom-bar-item, .chip')) {
+        try { navigator.vibrate?.(8); } catch { /* not supported */ }
+    }
+}, true);

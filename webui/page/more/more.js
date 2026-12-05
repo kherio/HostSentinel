@@ -481,6 +481,20 @@ function openDiagnostics() {
     };
 }
 
+/** Pure black theme switch, remembered in localStorage and applied at startup by index.js */
+function setupAmoled() {
+    const toggle = document.getElementById('amoled-toggle');
+    const row = document.getElementById('amoled-container');
+    if (!toggle || !row) return;
+    toggle.selected = document.documentElement.classList.contains('amoled');
+    const apply = () => {
+        document.documentElement.classList.toggle('amoled', toggle.selected);
+        try { localStorage.setItem('hs_amoled', toggle.selected ? '1' : '0'); } catch { /* storage is optional */ }
+    };
+    toggle.addEventListener('change', apply);
+    row.addEventListener('click', e => { if (e.target !== toggle && !toggle.contains(e.target)) { toggle.selected = !toggle.selected; apply(); } });
+}
+
 /**
  * Open the log viewer terminal.
  * @returns {void}
@@ -576,6 +590,7 @@ function controlPanelEventlistener(event) {
 
 // Lifecycle: Initial mount to DOM
 export function mount() {
+    setupAmoled();
     controlPanelEventlistener();
     setupDocsMenu();
 }
