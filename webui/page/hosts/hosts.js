@@ -1,4 +1,4 @@
-import { exec, spawn } from 'kernelsu-alt';
+import { exec, spawn, toast } from 'kernelsu-alt';
 import { showPrompt, basePath, moduleDirectory, filePaths, fetchText, updateUIVisibility, shQuote, escapeHtml } from '../../utils/util.js';
 import { getString } from '../../utils/language.js';
 import { Compartment, EditorState } from '@codemirror/state';
@@ -34,6 +34,8 @@ async function loadFile(fileType) {
  * @returns {void}
  */
 let sourceStats = {};
+// last link check: url -> HTTP code (404, 403...), only the ones that answered with an error
+let deadSources = {};
 // lists bigger than this keep their "show more" button, rendering them all would freeze the page
 const MAX_AUTO_EXPAND = 300;
 let activeFilter = 'all', searchQuery = '';
@@ -71,7 +73,8 @@ function refreshVisibility() {
             if (more && Number(more.dataset.total) <= MAX_AUTO_EXPAND) more.click();
         }
         // the import box is an action, it stays visible under "rules"
-        const hasContent = type === 'import_custom' ? !q : (rows.length > 0 && matches > 0);
+        // without a search every list stays visible, even empty, because its + button lives in the header
+        const hasContent = !q || matches > 0;
         const show = inFilter && hasContent;
         box.style.display = show ? '' : 'none';
         if (show) visibleBoxes++;
@@ -123,6 +126,43 @@ async function loadSourceStats() {
     });
 }
 
+async function loadSourceCheck() {
+    deadSources = {};
+    const text = await fetchText('link/PERSISTENT_DIR/source_check', `${basePath}/source_check`, false).catch(() => "");
+    text.split('\n').forEach(l => {
+        const m = l.match(/^([45]\d\d) (\S+)$/);
+        if (m) deadSources[m[2]] = m[1];
+    });
+}
+
+/** Test every source link, offer to remove the ones that answer with an error */
+function checkSources() {
+    const btn = document.getElementById('check-sources');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    toast(getString('check_running'));
+    let out = '';
+    const proc = spawn('sh', [`${moduleDirectory}/HostSentinel.sh`, '--check-sources']);
+    proc.stdout.on('data', d => { out += d; });
+    proc.on('exit', async () => {
+        btn.disabled = false;
+        if (out.includes('offline')) { toast(getString('check_offline')); return; }
+        await loadSourceCheck();
+        loadFile('sources');
+        const dead = Object.entries(deadSources);
+        if (!dead.length) { toast(getString('check_all_ok')); return; }
+        const dialog = document.getElementById('dead-dialog');
+        document.getElementById('dead-msg').textContent = getString('check_dead_msg', String(dead.length));
+        const list = document.getElementById('dead-list');
+        list.replaceChildren(...dead.map(([url, code]) => {
+            const row = document.createElement('div');
+            row.textContent = `${code} · ${url}`;
+            return row;
+        }));
+        dialog.show();
+    });
+}
+
 /** Replace one exact line in a file without interpreting it in the shell */
 function replaceLine(file, oldLine, newLine) {
     return exec(`OLD=${shQuote(oldLine)} NEW=${shQuote(newLine)} awk 'BEGIN{o=ENVIRON["OLD"];n=ENVIRON["NEW"]} $0==o{print n;next}{print}' ${file} > ${file}.tmp && cat ${file}.tmp > ${file}; rm -f ${file}.tmp`);
@@ -168,7 +208,7 @@ function displayHostsList(lines, fileType) {
                 </div>` : ""}
                 <div class="link-text-wrap">
                     <div class="link-text">${escapeHtml(name || url)}</div>
-                    ${fileType === "sources" && url in sourceStats ? `<div class="link-sub${sourceStats[url].count < 0 ? ' failed' : ''}">${escapeHtml(sourceStatText(sourceStats[url]))}</div>` : ''}
+                    ${fileType === "sources" && url in deadSources ? `<div class="link-sub failed">${escapeHtml(getString('hosts_source_dead', deadSources[url]))}</div>` : fileType === "sources" && url in sourceStats ? `<div class="link-sub${sourceStats[url].count < 0 ? ' failed' : ''}">${escapeHtml(sourceStatText(sourceStats[url]))}</div>` : ''}
                 </div>
 
                 <!-- Domain count (sources) and switch (custom hosts and sources) -->
@@ -337,7 +377,12 @@ async function handleAdd(fileType, prompt, inputValue) {
                 showPrompt(getString(prompt, line), false, 2000);
                 continue;
             }
-            await exec(`printf '%s\\n' ${shQuote(line)} >> ${basePath}/${filePaths[fileType]}`);
+            if ((fileType === 'blacklist' || fileType === 'whitelist') && /^[A-Za-z0-9._-]+$/.test(line)) {
+                // plain domains take effect right away, no update needed
+                await exec(`sh ${moduleDirectory}/HostSentinel.sh --${fileType} ${shQuote(line.toLowerCase())}`);
+            } else {
+                await exec(`printf '%s\\n' ${shQuote(line)} >> ${basePath}/${filePaths[fileType]}`);
+            }
         }
         loadFile(fileType);
         return true;
@@ -432,11 +477,11 @@ function setupHelpMenu() {
 }
 
 const ADD_TYPES = {
-    sources: { fail: "source_prompt_fail", placeholder: "https://adaway.org/hosts.txt" },
-    sources_whitelist: { fail: "sources_whitelist_prompt_fail", placeholder: "https://example.com/whitelist_txt" },
-    whitelist: { fail: "whitelist_prompt_fail", placeholder: "s.youtube.com" },
-    blacklist: { fail: "blacklist_prompt_fail", placeholder: "online-casino.com" },
-    custom: { fail: "custom_prompt_fail", placeholder: "93.184.215.14 example.com" }
+    sources: { title: "source_title", fail: "source_prompt_fail", placeholder: "https://adaway.org/hosts.txt" },
+    sources_whitelist: { title: "sources_whitelist_title", fail: "sources_whitelist_prompt_fail", placeholder: "https://example.com/whitelist_txt" },
+    whitelist: { title: "whitelist_title", fail: "whitelist_prompt_fail", placeholder: "s.youtube.com" },
+    blacklist: { title: "blacklist_title", fail: "blacklist_prompt_fail", placeholder: "online-casino.com" },
+    custom: { title: "custom_title", fail: "custom_prompt_fail", placeholder: "93.184.215.14 example.com" }
 };
 
 /**
@@ -481,24 +526,26 @@ async function openCatalog() {
 function setupToolbar() {
     const dialog = document.getElementById('add-hosts-dialog');
     const input = document.getElementById('add-hosts-input');
-    const radios = () => [...dialog.querySelectorAll('md-radio')];
-    const currentType = () => (radios().find(r => r.checked) || { value: 'sources' }).value;
     const catalogBtn = document.getElementById('catalog-open');
-    const updatePlaceholder = () => {
-        input.label = ADD_TYPES[currentType()].placeholder;
-        catalogBtn.style.display = currentType() === 'sources' ? '' : 'none';
-    };
-    radios().forEach(r => r.addEventListener('change', updatePlaceholder));
+    let currentType = 'sources';
 
-    document.getElementById('hosts-add-open').addEventListener('click', () => {
-        input.value = "";
-        updatePlaceholder();
-        dialog.show();
+    // every box has its own + button, the dialog explains what that list is for
+    document.querySelectorAll('.box-add').forEach(btn => {
+        btn.title = getString('hosts_add');
+        btn.setAttribute('aria-label', getString('hosts_add'));
+        btn.addEventListener('click', () => {
+            currentType = btn.dataset.add;
+            document.getElementById('add-hosts-title').textContent = getString(ADD_TYPES[currentType].title);
+            document.getElementById('add-hosts-desc').textContent = getString(`add_desc_${currentType}`);
+            input.label = ADD_TYPES[currentType].placeholder;
+            input.value = "";
+            catalogBtn.style.display = currentType === 'sources' ? '' : 'none';
+            dialog.show();
+        });
     });
     catalogBtn.addEventListener('click', () => { dialog.close(); openCatalog(); });
     document.getElementById('add-hosts-confirm').addEventListener('click', async () => {
-        const type = currentType();
-        if (await handleAdd(type, ADD_TYPES[type].fail, input.value)) dialog.close();
+        if (await handleAdd(currentType, ADD_TYPES[currentType].fail, input.value)) dialog.close();
     });
 
     // Search and chip filters
@@ -904,12 +951,23 @@ export function mount() {
     actionBtn.onclick = () => runHostSentinel("--action");
     forceUpdateButton.onclick = () => runHostSentinel("--force-update");
     importBtn.onclick = () => importCustomHost();
+    const checkBtn = document.getElementById('check-sources');
+    checkBtn.title = getString('check_sources');
+    checkBtn.setAttribute('aria-label', getString('check_sources'));
+    checkBtn.onclick = checkSources;
+    document.getElementById('dead-remove').onclick = async () => {
+        document.getElementById('dead-dialog').close();
+        const n = (await exec(`sh ${moduleDirectory}/HostSentinel.sh --remove-dead-sources`)).stdout.trim();
+        deadSources = {};
+        loadFile('sources');
+        toast(getString('check_removed', n || '0'));
+    };
 }
 
 // Lifecycle: Each time page becomes visible
 export function onShow() {
     updateUIVisibility();
-    loadSourceStats().finally(() => ["custom", "sources", "blacklist", "whitelist", "sources_whitelist"].forEach(loadFile));
+    Promise.all([loadSourceStats(), loadSourceCheck()]).finally(() => ["custom", "sources", "blacklist", "whitelist", "sources_whitelist"].forEach(loadFile));
     getCustomHostsList();
 }
 

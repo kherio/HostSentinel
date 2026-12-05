@@ -10,7 +10,11 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
+    gap: 8px;
 }
+.box-header h2 { margin-right: auto; }
+#dead-list { margin-top: 8px; font-size: 0.8em; word-break: break-all; color: var(--md-sys-color-on-surface-variant); }
+#dead-list div { padding: 2px 0; }
 
 .box-header md-outlined-icon-button {
     flex-shrink: 0;
@@ -206,8 +210,7 @@
 }
 .hosts-search { flex: 1; width: auto; }
 .hosts-toolbar .add-btn { flex-shrink: 0; }
-#add-hosts-types { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
-.add-type { display: flex; align-items: center; gap: 8px; font-size: 0.95em; }
+#add-hosts-desc { margin: 0 0 12px; font-size: 0.9em; line-height: 1.4; color: var(--md-sys-color-on-surface-variant); }
 #add-hosts-input { width: 100%; }
 .count-badge {
     flex-shrink: 0;
@@ -246,3 +249,5 @@
 .catalog-name { font-weight: 500; }
 .catalog-sub { font-size: 0.78em; opacity: 0.7; overflow-wrap: anywhere; }
 #catalog-open { align-self: flex-start; margin-top: 8px; }
+
+#diagnose-text { margin: 0; font-size: 0.72em; line-height: 1.45; white-space: pre-wrap; word-break: break-all; user-select: text; }

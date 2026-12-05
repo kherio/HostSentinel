@@ -389,24 +389,50 @@ cache_file() { echo "$CACHE_DIR/$(printf %s "$1" | cksum | cut -d' ' -f1)"; }
 
 # hosts-format sanitizer, stdin -> stdout
 # strips comments, CRLF, tabs and extra spaces, converts 127.0.0.1 to 0.0.0.0
+# turns adblock "||domain^" rules and plain domain lists into hosts lines
 # and drops everything that is not "<ip> <hostname> [hostname...]"
 # (html error pages, garbage, etc). custom rulesets with other IPs are kept
 clean_hosts() {
+	# cosmetic filters (##, #@#, #?#...) are not hostnames, drop them before comments are stripped
+	sed -E 's/\r$//; /[^ \t#]#[@?$%]?#/d' |
+	# adblock syntax: ||example.com^ becomes a plain hostname, rules with options or paths are left out
+	sed -E 's/^\|\|([A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+)\^$/\1/' |
 	sed 's/#.*//; s/\r$//; s/[[:space:]][[:space:]]*/ /g; s/^ //; s/ $//; s/^127\.0\.0\.1 /0.0.0.0 /' |
 	# plain domain lists (one hostname per line) get 0.0.0.0 in front
 	sed -E '/^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+$/{/^[0-9.]+$/!s/^/0.0.0.0 /}' |
+	# hostnames are case insensitive, lowercase them so Ads.Com and ads.com count once
+	tr 'A-Z' 'a-z' |
 	grep -E '^([0-9]{1,3}(\.[0-9]{1,3}){3}|[0-9A-Fa-f]*:[0-9A-Fa-f:.]*)( [A-Za-z0-9._-]+)+$'
 }
 
 CACHE_DIR="$PERSISTENT_DIR/cache"
 MAX_PARALLEL=6
 
+# merge sorted inputs instead of sorting everything again, when this sort supports it
+if printf 'b\na\n' | LC_ALL=C sort -m -u > /dev/null 2>&1; then SORT_MERGE="-m"; else SORT_MERGE=""; fi
+
+# cleaned + sorted copy of a cached list, kept next to it and rebuilt only when the download changed
+# "<checksum> <module version>" of the raw file decides, so unchanged lists cost nothing
+clean_cached() {
+	_cf="$1"
+	# checksum, not mtime: raw.githubusercontent.com sends no Last-Modified so every download looks new
+	_sig="$(cksum < "$_cf" 2>/dev/null | tr ' ' '-') v$versionCode"
+	if [ -s "$_cf.clean" ] && [ "$(cat "$_cf.sig" 2>/dev/null)" = "$_sig" ]; then
+		return 0
+	fi
+	rm -f "$_cf.sig"
+	clean_hosts < "$_cf" | LC_ALL=C sort -u > "$_cf.clean.new" || { rm -f "$_cf.clean.new"; return 1; }
+	mv -f "$_cf.clean.new" "$_cf.clean"
+	echo "$_sig" > "$_cf.sig"
+	return 0
+}
+
 # unique domains each source adds versus all the others (needs the src.N.clean files)
 compute_unique_stats() {
 	ok=$(grep -c ' @@' "$rwdir/source_stats")
-	for f in "$rwdir"/src.*.clean; do [ -f "$f" ] && sort -u "$f" > "${f%.clean}.su"; done
 	if [ "$ok" -gt 1 ]; then
-		cat "$rwdir"/src.*.su | sort | uniq -u > "$rwdir/only_once"
+		# every src.N.clean is already sorted
+		LC_ALL=C sort $SORT_MERGE "$rwdir"/src.*.clean | uniq -u > "$rwdir/only_once"
 	else
 		: > "$rwdir/only_once"
 	fi
@@ -414,7 +440,7 @@ compute_unique_stats() {
 		case "$idx" in
 			@@*)
 				n=${idx#@@}
-				if [ "$ok" -gt 1 ]; then u=$(comm -12 "$rwdir/src.$n.su" "$rwdir/only_once" | wc -l | tr -d ' '); else u=-1; fi
+				if [ "$ok" -gt 1 ]; then u=$(LC_ALL=C comm -12 "$rwdir/src.$n.clean" "$rwdir/only_once" | wc -l | tr -d ' '); else u=-1; fi
 				echo "$cnt $u $url" ;;
 			*) echo "$cnt $idx $url" ;;
 		esac
@@ -423,10 +449,90 @@ compute_unique_stats() {
 	rm -f "$rwdir"/src.* "$rwdir/only_once" "$rwdir/source_stats.new"
 }
 
+# --diagnose: everything useful to report a problem, as plain text
+diagnose() {
+	_mod=$(grep '^version=' "$MODDIR/module.prop" | cut -d= -f2)
+	echo "HostSentinel $_mod ($versionCode)"
+	echo "device: $(getprop ro.product.model 2>/dev/null) | android $(getprop ro.build.version.release 2>/dev/null) | kernel $(uname -r)"
+	echo "root: $(head -n 1 "$PERSISTENT_DIR/root_manager.sh" 2>/dev/null | sed 's/^[a-z_]*=//') | ksud: $(ksud --version 2>/dev/null | head -n 1)"
+	if command -v ksud > /dev/null 2>&1 && ksud kernel 2>&1 | grep -q umount; then echo "ksud kernel umount: yes"; else echo "ksud kernel umount: no"; fi
+	[ -f "$PERSISTENT_DIR/mode_override.sh" ] && echo "mode override: $(cat "$PERSISTENT_DIR/mode_override.sh" | tr '\n' ' ')"
+	echo "mode: $operating_mode $helper_mode"
+	echo "target: $target_hostsfile"
+	if grep -q " /system/etc/hosts " /proc/mounts 2>/dev/null; then echo "mounted: /system/etc/hosts is a mount"; else echo "mounted: /system/etc/hosts is not a separate mount"; fi
+	if [ -f "$target_hostsfile" ]; then
+		echo "hosts: $(grep -c '^0\.0\.0\.0 ' "$target_hostsfile") blocked | $(wc -c < "$target_hostsfile" | tr -d ' ') bytes | $(date -r "$target_hostsfile" '+%Y-%m-%d %H:%M')"
+		[ "$(tail -n 1 "$target_hostsfile")" = "# HostSentinel v$versionCode" ] && echo "marker: ok" || echo "marker: missing or from another version"
+	else
+		echo "hosts: target file missing"
+	fi
+	_src=$(sed 's/#.*//; /^disabled|/d' "$PERSISTENT_DIR/sources.txt" 2>/dev/null | grep -c http)
+	_off=$(grep -c '^disabled|' "$PERSISTENT_DIR/sources.txt" 2>/dev/null)
+	_bad=$(grep -c '^-1 ' "$PERSISTENT_DIR/source_stats" 2>/dev/null)
+	echo "sources: $_src on | ${_off:-0} off | ${_bad:-0} failed last update"
+	grep '^-1 ' "$PERSISTENT_DIR/source_stats" 2>/dev/null | cut -d' ' -f3 | sed 's/^/  failed: /'
+	echo "schedule: $(grep HostSentinel.sh "$PERSISTENT_DIR/crontabs/root" 2>/dev/null | cut -d' ' -f1-5 | head -n 1)$([ -f "$PERSISTENT_DIR/wifi_only" ] && echo ' (wifi only)')"
+	[ -s "$PERSISTENT_DIR/HostSentinel_cron.log" ] && { echo "last scheduled run:"; tail -n 4 "$PERSISTENT_DIR/HostSentinel_cron.log" | sed 's/^/  /'; }
+	echo "lists: blacklist $(grep -c . "$PERSISTENT_DIR/blacklist.txt" 2>/dev/null) | whitelist $(grep -c . "$PERSISTENT_DIR/whitelist.txt" 2>/dev/null) | cache $(du -sk "$CACHE_DIR" 2>/dev/null | cut -f1) KB"
+	echo "curl: $(curl --version 2>/dev/null | head -n 1 | cut -d' ' -f1-2)"
+	_k=$(dmesg 2>/dev/null | grep -i hostsentinel | tail -n 5)
+	[ -n "$_k" ] && { echo "kernel log:"; echo "$_k" | sed 's/^/  /'; }
+	return 0
+}
+
+# --check-sources: probe every url in sources.txt (also disabled ones), result in $PERSISTENT_DIR/source_check
+# one "<http code> <url>" per line, code 000 = no answer. prints "offline" when nothing answered at all
+check_sources() {
+	curl --version > /dev/null 2>&1 || { echo "[x] curl is needed"; return 1; }
+	out="$PERSISTENT_DIR/source_check"
+	tmp="$rwdir/check.$$"
+	mkdir -p "$tmp"
+	urls=$(sed 's/#.*//; s/^disabled|//' "$PERSISTENT_DIR/sources.txt" | grep http)
+	set -f
+	i=0; running=0
+	for url in $urls; do
+		i=$((i + 1))
+		(
+			code=$(curl -fLs -r 0-1023 --connect-timeout 10 --max-time 20 -o /dev/null -w '%{http_code}' "$url" 2>/dev/null)
+			# -f makes curl print the code and fail on >= 400, an empty answer means no connection at all
+			echo "${code:-000} $url" > "$tmp/$i"
+		) &
+		running=$((running + 1))
+		[ "$running" -ge "$MAX_PARALLEL" ] && { wait; running=0; }
+	done
+	wait
+	set +f
+	cat "$tmp"/* > "$out" 2>/dev/null || : > "$out"
+	rm -rf "$tmp"
+	if [ -s "$out" ] && [ "$(grep -vc '^000 ' "$out")" = 0 ]; then
+		echo offline
+	else
+		echo done
+	fi
+}
+
+# --remove-dead-sources: delete from sources.txt every url that answered with an error in the last check
+# (codes 000 are kept, they only mean there was no connection)
+remove_dead_sources() {
+	[ -s "$PERSISTENT_DIR/source_check" ] || { echo 0; return; }
+	awk '
+		NR==FNR { if ($1 ~ /^[45][0-9][0-9]$/) dead[$2]=1; next }
+		{
+			line=$0; sub(/#.*/, "", line); sub(/^disabled\|/, "", line); gsub(/^[ \t]+|[ \t]+$/, "", line)
+			if (line in dead) { n++; next }
+			print
+		}
+		END { print n+0 > "/dev/stderr" }
+	' "$PERSISTENT_DIR/source_check" "$PERSISTENT_DIR/sources.txt" > "$PERSISTENT_DIR/sources.txt.new" 2> "$PERSISTENT_DIR/.removed"
+	cat "$PERSISTENT_DIR/sources.txt.new" > "$PERSISTENT_DIR/sources.txt"
+	rm -f "$PERSISTENT_DIR/sources.txt.new"
+	cat "$PERSISTENT_DIR/.removed"; rm -f "$PERSISTENT_DIR/.removed"
+}
+
 adblock() {
 	illusion
 	# leftovers from an interrupted run would be appended to
-	rm -f "$rwdir/temphosts" "$rwdir/temphosts.clean" "$rwdir/tempwhitelist" "$rwdir/remote_whitelist" "$rwdir/newhosts" "$rwdir"/src.* "$rwdir"/wl.* "$rwdir/used_cache"
+	rm -f "$rwdir/temphosts" "$rwdir/temphosts.clean" "$rwdir/tempwhitelist" "$rwdir/remote_whitelist" "$rwdir/newhosts" "$rwdir"/src.* "$rwdir"/wl.* "$rwdir/used_cache" "$rwdir/merge_list" "$rwdir/temp.sorted"
 	# source processing start!
 	echo "[+] processing sources"
 	sources=$(sed 's/#.*//' $PERSISTENT_DIR/sources.txt | grep -v "^disabled" | grep http)
@@ -451,7 +557,7 @@ adblock() {
 		(
 			cf=$(cache_file "$url")
 			fetch_cached "$url" "$cf"; rc=$?
-			[ "$rc" -ne 1 ] && clean_hosts < "$cf" > "$rwdir/src.$i.clean"
+			[ "$rc" -ne 1 ] && clean_cached "$cf" && ln -sf "$cf.clean" "$rwdir/src.$i.clean"
 			echo "$rc" > "$rwdir/src.$i.rc"
 		) &
 		running=$((running + 1))
@@ -472,7 +578,7 @@ adblock() {
 		esac
 		cache_file "$url" >> "$rwdir/used_cache"
 		echo "$(wc -l < "$rwdir/src.$i.clean" | tr -d ' ') @@$i $url" >> "$rwdir/source_stats"
-		cat "$rwdir/src.$i.clean" >> "$rwdir/temphosts"
+		echo "$(cache_file "$url").clean" >> "$rwdir/merge_list"
 		rm -f "$rwdir/src.$i.rc"
 	done
 	set +f
@@ -485,10 +591,12 @@ adblock() {
 		return
 	fi
 
-	touch "$rwdir/temphosts"
+	touch "$rwdir/temphosts" "$rwdir/merge_list"
 
-	# if temphosts is empty (can happen if sources were valid but returned no content)
-	[ ! -s "$rwdir/temphosts" ] && {
+	# if every source came back empty (can happen if sources were valid but returned no content)
+	_any=0
+	while read -r _f; do [ -s "$_f" ] && { _any=1; break; }; done < "$rwdir/merge_list"
+	[ "$_any" -eq 0 ] && {
 		echo "[!] downloaded hosts content is empty or invalid"
 		echo "[!] using old hosts file!"
 		# strip first two lines since thats just localhost
@@ -543,11 +651,13 @@ adblock() {
 	fi
 	# drop cached lists that are no longer used
 	for f in "$CACHE_DIR"/*; do
-		[ -f "$f" ] && ! grep -qxF "$f" "$rwdir/used_cache" && rm -f "$f"
+		[ -f "$f" ] || continue
+		_base=${f%.new}; _base=${_base%.clean}; _base=${_base%.sig}
+		grep -qxF "$_base" "$rwdir/used_cache" || rm -f "$f"
 	done
 	# nothing changed since the last build? then there is nothing to rebuild
 	build_sig=$( {
-		while read -r f; do cat "$f"; done < "$rwdir/used_cache"
+		while read -r f; do cat "$f.sig" 2>/dev/null || cksum < "$f"; done < "$rwdir/used_cache"
 		cat "$PERSISTENT_DIR"/custom*.txt "$PERSISTENT_DIR/blacklist.txt" "$PERSISTENT_DIR/whitelist.txt" "$PERSISTENT_DIR/temp_allow" 2>/dev/null
 		echo "$versionCode"
 	} | cksum | cut -d' ' -f1,2 )
@@ -561,13 +671,18 @@ adblock() {
 			echo "$cnt $old $url"
 		done < "$rwdir/source_stats" | sed 's/@@[0-9]* //' > "$rwdir/source_stats.new"
 		cp "$rwdir/source_stats.new" "$PERSISTENT_DIR/source_stats" 2>/dev/null
-		rm -f "$rwdir/temphosts" "$rwdir/tempwhitelist" "$rwdir/remote_whitelist" "$rwdir/newhosts" "$rwdir"/src.* "$rwdir/source_stats.new"
+		rm -f "$rwdir/temphosts" "$rwdir/tempwhitelist" "$rwdir/remote_whitelist" "$rwdir/newhosts" "$rwdir"/src.* "$rwdir/source_stats.new" "$rwdir/merge_list"
 		return
 	fi
 	compute_unique_stats
 	# temphosts is already sanitized, sort uniq then grep out whitelist.txt from it
 	# no need to -x on grep, allow wildmatches! HostSentinel/issue #112
-	sort -u "$rwdir/temphosts" | grep -Fvf "$rwdir/tempwhitelist" >> "$rwdir/newhosts"
+	# the lists are lowercase now, the whitelist has to match that
+	tr 'A-Z' 'a-z' < "$rwdir/tempwhitelist" > "$rwdir/tempwhitelist.lc" && mv -f "$rwdir/tempwhitelist.lc" "$rwdir/tempwhitelist"
+	# sources are sorted already, only the small leftovers (blacklist, old hosts fallback) need a real sort
+	LC_ALL=C sort -u "$rwdir/temphosts" > "$rwdir/temp.sorted"
+	LC_ALL=C sort $SORT_MERGE -u $(cat "$rwdir/merge_list") "$rwdir/temp.sorted" | grep -Fvf "$rwdir/tempwhitelist" >> "$rwdir/newhosts"
+	rm -f "$rwdir/temp.sorted" "$rwdir/merge_list"
 	# mark it, will be read by service.sh to deduce
 	echo "# HostSentinel v$versionCode" >> "$rwdir/newhosts"
 	# cat and not mv, the target may be a bind mount source
@@ -1102,6 +1217,7 @@ show_help () {
 	echo "[%] $( grep '^description=' $MODDIR/module.prop | sed 's/description=//' )"
 	echo "usage:"
 	printf " --action \t\tsimulate action.sh\n"
+	printf " --diagnose \t\tprint a report to share when something fails\n"
 	printf " --tcpdump \t\tsniff dns requests via tcpdump\n"
 	printf " --query <URL> \t\tcheck hosts file for pattern\n"
 	printf " --force-update \tforce an update\n" 
@@ -1141,6 +1257,9 @@ case "$1" in
 	--hosts-lastmod) hosts_lastmod; exit ;;
 	--hosts-epoch) hosts_epoch; exit ;;
 	--refresh-status) refresh_status; exit ;;
+	--diagnose) diagnose; exit ;;
+	--check-sources) check_sources; exit $? ;;
+	--remove-dead-sources) remove_dead_sources; exit ;;
 	--why) why_blocked "$@"; exit $? ;;
 	--whitelist) instant_whitelist "$@"; exit ;;
 	--blacklist) instant_blacklist "$@"; exit $? ;;

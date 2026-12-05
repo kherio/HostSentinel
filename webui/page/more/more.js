@@ -1,5 +1,5 @@
 import { exec, spawn } from 'kernelsu-alt';
-import { showPrompt, reboot, basePath, moduleDirectory, linkRedirect, filePaths, fetchText, updateUIVisibility, escapeHtml } from '../../utils/util.js';
+import { showPrompt, reboot, basePath, moduleDirectory, linkRedirect, filePaths, fetchText, updateUIVisibility, escapeHtml, shQuote } from '../../utils/util.js';
 import { checkForUpdate, runInDialog, startUpdate } from '../../utils/updater.js';
 import { getString } from '../../utils/language.js';
 import { FileSelector } from '../../utils/file_selector.js';
@@ -349,14 +349,15 @@ function openTcpdumpTerminal() {
 }
 
 /**
- * Backup HostSentinel config to /sdcard/Download/HostSentinel_config.json
+ * Backup HostSentinel config to /storage/emulated/0/Download/HostSentinel_config_<date>.json
+ * v2 also keeps the update schedule, the operating mode and the extra custom rule files
  * @returns {Promise<void>}
  * @see controlPanelEventlistener - Calling this function
  */
 async function exportConfig() {
     const config = {
         metadata: {
-            version: "v1",
+            version: "v2",
             description: "HostSentinel config backup"
         }
     };
@@ -364,19 +365,39 @@ async function exportConfig() {
     // Fetch and process each file
     for (const [fileType, filePath] of Object.entries(filePaths)) {
         const text = await fetchText(`link/PERSISTENT_DIR/${filePath}`, `${basePath}/${filePath}`).catch(() => "");
-        const lines = text.trim();
         config[fileType] = {
             path: filePath,
-            content: lines
+            content: text.trim()
         };
     }
+
+    // schedule, mode override and imported custom rule files, one call
+    const extra = await exec(`
+grep HostSentinel.sh ${basePath}/crontabs/root 2>/dev/null | head -n 1
+echo "@@"
+test -f ${basePath}/wifi_only && echo WIFI
+echo "@@"
+cat ${basePath}/mode_override.sh 2>/dev/null
+echo "@@"
+cd ${basePath} && for f in custom_*.txt; do [ -f "$f" ] && { echo "##FILE $f"; cat "$f"; echo; }; done
+true`).then(r => r.stdout).catch(() => "");
+    const [cronPart = "", wifiPart = "", modePart = "", filesPart = ""] = extra.split("@@\n");
+    const cron = cronPart.match(/^(\d+) (\d+) \* \* (\S+) sh /);
+    if (cron) config.schedule = { minute: cron[1], hour: cron[2], days: cron[3], wifi: /WIFI/.test(wifiPart) };
+    const mode = modePart.match(/mode=(\d+)/);
+    if (mode) config.mode = mode[1];
+    const files = {};
+    filesPart.split(/^##FILE /m).slice(1).forEach(chunk => {
+        const nl = chunk.indexOf("\n");
+        const name = chunk.slice(0, nl).trim();
+        if (/^custom_[A-Za-z0-9_.-]+\.txt$/.test(name)) files[name] = chunk.slice(nl + 1).trim();
+    });
+    config.custom_files = files;
 
     // Output in json format
     const result = await exec(`
 FILENAME="/storage/emulated/0/Download/HostSentinel_config_$(date +%Y%m%d_%H%M%S).json"
-cat <<'JSON_EOF' > "$FILENAME"
-${JSON.stringify(config)}
-JSON_EOF
+printf '%s\\n' ${shQuote(JSON.stringify(config))} > "$FILENAME"
 echo "$FILENAME"
         `);
     if (result.errno === 0) {
@@ -390,41 +411,74 @@ echo "$FILENAME"
 /**
  * Restore config
  * Open file selector and restore config from selected file
+ * Only known file names are written, whatever paths the backup file claims
  * @return {Promise<void>}
  * @see controlPanelEventlistener - Calling this function
  */
 async function restoreConfig() {
     const fileContent = await FileSelector.getFileContent("json");
     if (!fileContent) return;
-    
-    const config = JSON.parse(fileContent);
+
+    let config;
+    try { config = JSON.parse(fileContent); } catch { config = null; }
 
     // Validate using metadata
-    const isValid = config.metadata && config.metadata.description === "HostSentinel config backup";
+    const isValid = config?.metadata?.description === "HostSentinel config backup";
     if (!isValid) {
         showPrompt(getString('backup_restore_invalid_config'), false);
         return;
     }
 
-    // Restore each file according to backup version
-    if (config.metadata.version === "v1") {
-        for (const [fileType, fileData] of Object.entries(config)) {
-            if (!filePaths[fileType] || !fileData.content) continue;
-            const content = fileData.content;
-            const result = await exec(`
-cat <<'RESTORE_EOF' > ${basePath}/${fileData.path}
-${content}
-RESTORE_EOF
-chmod 644 ${basePath}/${fileData.path} || true
-            `);
-            if (result.errno === 0) {
-                showPrompt(getString('backup_restore_restored'));
-            } else {
-                console.error("Restore failed:", result.stderr);
-                showPrompt(getString('backup_restore_restore_fail'), false);
-            }
+    const writes = [];
+    const put = (name, content) => writes.push(`printf '%s\\n' ${shQuote(content)} > ${basePath}/${name} && chmod 644 ${basePath}/${name}`);
+    for (const [fileType, path] of Object.entries(filePaths)) {
+        const data = config[fileType];
+        if (data && typeof data.content === "string" && data.content) put(path, data.content);
+    }
+    if (config.metadata.version === "v2") {
+        for (const [name, content] of Object.entries(config.custom_files || {})) {
+            if (/^custom_[A-Za-z0-9_.-]+\.txt$/.test(name) && typeof content === "string") put(name, content);
+        }
+        if (/^\d+$/.test(String(config.mode ?? ""))) writes.push(`echo "mode=${config.mode}" > ${basePath}/mode_override.sh`);
+        const sc = config.schedule;
+        if (sc && /^\d+$/.test(String(sc.hour)) && /^\d+$/.test(String(sc.minute)) && /^(\*|[0-6](,[0-6])*)$/.test(String(sc.days))) {
+            writes.push(`sh ${moduleDirectory}/HostSentinel.sh --set-schedule ${sc.hour} ${sc.minute} ${shQuote(sc.days)} ${sc.wifi ? 1 : 0}`);
         }
     }
+    const result = await exec(writes.join("\n") + "\ntrue");
+    if (result.errno === 0) {
+        showPrompt(getString('backup_restore_restored'));
+    } else {
+        console.error("Restore failed:", result.stderr);
+        showPrompt(getString('backup_restore_restore_fail'), false);
+    }
+}
+
+/**
+ * Run HostSentinel.sh --diagnose and show the report in a dialog with a copy button
+ * @returns {void}
+ */
+function openDiagnostics() {
+    const dialog = document.getElementById('diagnose-dialog');
+    const pre = document.getElementById('diagnose-text');
+    pre.textContent = getString('diag_running');
+    dialog.show();
+    let out = '';
+    const proc = spawn('sh', [`${moduleDirectory}/HostSentinel.sh`, '--diagnose'], { env: { WEBUI_QUIET: "true" } });
+    proc.stdout.on('data', d => { out += d; });
+    proc.on('exit', () => { pre.textContent = out.trim() || getString('diag_running'); });
+    document.getElementById('diagnose-copy').onclick = () => {
+        const text = pre.textContent;
+        const done = () => showPrompt(getString('hosts_copied'), true, 1500);
+        const fallback = () => {
+            const ta = document.createElement('textarea');
+            ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            try { if (document.execCommand('copy')) done(); } catch { /* nothing else to try */ }
+            ta.remove();
+        };
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    };
 }
 
 /**
@@ -508,7 +562,8 @@ function controlPanelEventlistener(event) {
         "canary-update": canaryUpdate,
         "export": exportConfig,
         "restore": restoreConfig,
-        "view-webui-log": openLogViewer
+        "view-webui-log": openLogViewer,
+        "diagnose": openDiagnostics
     };
 
     Object.entries(controlPanel).forEach(([element, functionName]) => {

@@ -199,4 +199,21 @@
     <string name="hosts_filter_rules">Reglas</string>
     <string name="hosts_empty">Aún no hay nada. Pulsa + para añadir una entrada.</string>
     <string name="tcpdump_allowed">Permitido</string>
+    <string name="check_sources">Comprobar enlaces</string>
+    <string name="check_running">Comprobando enlaces…</string>
+    <string name="check_offline">Sin conexión, no se pudieron comprobar los enlaces</string>
+    <string name="check_all_ok">Todos los enlaces funcionan</string>
+    <string name="check_dead_msg">%s fuente(s) ya no funcionan (el servidor respondió con un error). ¿Quitarlas de la lista?</string>
+    <string name="check_remove">Quitar</string>
+    <string name="check_removed">%s fuente(s) eliminada(s)</string>
+    <string name="hosts_source_dead">Enlace roto (HTTP %s)</string>
+    <string name="check_dead_title">Enlaces rotos</string>
+    <string name="add_desc_sources">Añade una lista de bloqueo de internet: un enlace a un fichero hosts o a una lista de dominios. Sus dominios se descargan y se bloquean en cada actualización.</string>
+    <string name="add_desc_sources_whitelist">Añade un enlace a una lista de dominios que nunca deben bloquearse. Se descarga en cada actualización.</string>
+    <string name="add_desc_whitelist">Dominios que quieres abrir siempre, aunque una lista de bloqueo los incluya. Uno por línea. Se permiten al momento.</string>
+    <string name="add_desc_blacklist">Dominios que quieres bloquear tú. Uno por línea. Se bloquean al momento.</string>
+    <string name="add_desc_custom">Avanzado: líneas como 93.184.215.14 example.com que envían un dominio a una IP. Usa 0.0.0.0 para bloquearlo.</string>
+    <string name="diag_item">Diagnóstico</string>
+    <string name="diag_running">Recopilando información…</string>
+    <string name="diag_copy">Copiar</string>
 </resources>

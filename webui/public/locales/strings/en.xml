@@ -199,4 +199,21 @@
     <string name="hosts_filter_rules">Rules</string>
     <string name="hosts_empty">Nothing here yet. Tap + to add an entry.</string>
     <string name="tcpdump_allowed">Allowed</string>
+    <string name="check_sources">Check links</string>
+    <string name="check_running">Checking links…</string>
+    <string name="check_offline">No connection, links could not be checked</string>
+    <string name="check_all_ok">All links work</string>
+    <string name="check_dead_msg">%s source(s) no longer work (the server answered with an error). Remove them from the list?</string>
+    <string name="check_remove">Remove</string>
+    <string name="check_removed">Removed %s source(s)</string>
+    <string name="hosts_source_dead">Dead link (HTTP %s)</string>
+    <string name="check_dead_title">Dead links</string>
+    <string name="add_desc_sources">Add a blocklist from the internet: a link to a hosts file or a list of domains. Its domains are downloaded and blocked on every update.</string>
+    <string name="add_desc_sources_whitelist">Add a link to a list of domains that must never be blocked. It is downloaded on every update.</string>
+    <string name="add_desc_whitelist">Domains you always want to open, even if a blocklist contains them. One per line. Allowed right away.</string>
+    <string name="add_desc_blacklist">Domains you want to block yourself. One per line. They are blocked right away.</string>
+    <string name="add_desc_custom">Advanced: lines like 93.184.215.14 example.com that send a domain to an IP address. Use 0.0.0.0 to block it.</string>
+    <string name="diag_item">Diagnostics</string>
+    <string name="diag_running">Collecting information…</string>
+    <string name="diag_copy">Copy</string>
 </resources>
