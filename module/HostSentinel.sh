@@ -361,14 +361,20 @@ fi
 fetch_cached() {
 	_url="$1"; _cache="$2"
 	if curl --version > /dev/null 2>&1; then
+		# conditional request: Last-Modified (-z) and, where curl can, the ETag too.
+		# raw.githubusercontent.com has no Last-Modified, only an ETag, so without it every run downloaded everything
+		_cond=""
 		if [ -s "$_cache" ]; then
-			_code=$(curl --compressed -R -fLs --retry 2 --retry-delay 1 --connect-timeout 10 --max-time 30 -z "$_cache" -o "$_cache.new" -w '%{http_code}' "$_url")
-		else
-			_code=$(curl --compressed -R -fLs --retry 2 --retry-delay 1 --connect-timeout 10 --max-time 30 -o "$_cache.new" -w '%{http_code}' "$_url")
+			_cond="-z $_cache"
+			[ "$HAS_ETAG" = 1 ] && [ -s "$_cache.etag" ] && _cond="$_cond --etag-compare $_cache.etag"
 		fi
+		_save=""
+		[ "$HAS_ETAG" = 1 ] && _save="--etag-save $_cache.etag.new"
+		# shellcheck disable=SC2086
+		_code=$(curl --compressed -R -fLs --retry 2 --retry-delay 1 --connect-timeout 10 --max-time 30 $_cond $_save -o "$_cache.new" -w '%{http_code}' "$_url")
 		_rc=$?
 		if [ "$_rc" -eq 0 ] && [ "$_code" = "304" ]; then
-			rm -f "$_cache.new"
+			rm -f "$_cache.new" "$_cache.etag.new"
 			return 0
 		fi
 	else
@@ -377,9 +383,10 @@ fetch_cached() {
 	fi
 	if [ "$_rc" -eq 0 ] && [ -s "$_cache.new" ]; then
 		mv -f "$_cache.new" "$_cache"
+		if [ -s "$_cache.etag.new" ]; then mv -f "$_cache.etag.new" "$_cache.etag"; else rm -f "$_cache.etag" "$_cache.etag.new"; fi
 		return 0
 	fi
-	rm -f "$_cache.new"
+	rm -f "$_cache.new" "$_cache.etag.new"
 	[ -s "$_cache" ] && return 2
 	return 1
 }
@@ -407,6 +414,8 @@ clean_hosts() {
 
 CACHE_DIR="$PERSISTENT_DIR/cache"
 MAX_PARALLEL=6
+# curl 7.68+ can compare and save ETags
+if curl --help all 2>/dev/null | grep -q -- '--etag-compare'; then HAS_ETAG=1; else HAS_ETAG=0; fi
 
 # merge sorted inputs instead of sorting everything again, when this sort supports it
 if printf 'b\na\n' | LC_ALL=C sort -m -u > /dev/null 2>&1; then SORT_MERGE="-m"; else SORT_MERGE=""; fi
@@ -657,7 +666,7 @@ adblock() {
 	# drop cached lists that are no longer used
 	for f in "$CACHE_DIR"/*; do
 		[ -f "$f" ] || continue
-		_base=${f%.new}; _base=${_base%.clean}; _base=${_base%.sig}
+		_base=${f%.new}; _base=${_base%.clean}; _base=${_base%.sig}; _base=${_base%.etag}
 		grep -qxF "$_base" "$rwdir/used_cache" || rm -f "$f"
 	done
 	# nothing changed since the last build? then there is nothing to rebuild
