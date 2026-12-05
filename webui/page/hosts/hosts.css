@@ -249,3 +249,5 @@
 .catalog-name { font-weight: 500; }
 .catalog-sub { font-size: 0.78em; opacity: 0.7; overflow-wrap: anywhere; }
 #catalog-open { align-self: flex-start; margin-top: 8px; }
+
+#diagnose-text { margin: 0; font-size: 0.72em; line-height: 1.45; white-space: pre-wrap; word-break: break-all; user-select: text; }

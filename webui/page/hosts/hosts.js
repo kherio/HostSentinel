@@ -377,7 +377,12 @@ async function handleAdd(fileType, prompt, inputValue) {
                 showPrompt(getString(prompt, line), false, 2000);
                 continue;
             }
-            await exec(`printf '%s\\n' ${shQuote(line)} >> ${basePath}/${filePaths[fileType]}`);
+            if ((fileType === 'blacklist' || fileType === 'whitelist') && /^[A-Za-z0-9._-]+$/.test(line)) {
+                // plain domains take effect right away, no update needed
+                await exec(`sh ${moduleDirectory}/HostSentinel.sh --${fileType} ${shQuote(line.toLowerCase())}`);
+            } else {
+                await exec(`printf '%s\\n' ${shQuote(line)} >> ${basePath}/${filePaths[fileType]}`);
+            }
         }
         loadFile(fileType);
         return true;

@@ -210,7 +210,10 @@
     <string name="check_dead_title">Enlaces rotos</string>
     <string name="add_desc_sources">Añade una lista de bloqueo de internet: un enlace a un fichero hosts o a una lista de dominios. Sus dominios se descargan y se bloquean en cada actualización.</string>
     <string name="add_desc_sources_whitelist">Añade un enlace a una lista de dominios que nunca deben bloquearse. Se descarga en cada actualización.</string>
-    <string name="add_desc_whitelist">Dominios que quieres abrir siempre, aunque una lista de bloqueo los incluya. Uno por línea.</string>
-    <string name="add_desc_blacklist">Dominios que quieres bloquear tú. Uno por línea.</string>
+    <string name="add_desc_whitelist">Dominios que quieres abrir siempre, aunque una lista de bloqueo los incluya. Uno por línea. Se permiten al momento.</string>
+    <string name="add_desc_blacklist">Dominios que quieres bloquear tú. Uno por línea. Se bloquean al momento.</string>
     <string name="add_desc_custom">Avanzado: líneas como 93.184.215.14 example.com que envían un dominio a una IP. Usa 0.0.0.0 para bloquearlo.</string>
+    <string name="diag_item">Diagnóstico</string>
+    <string name="diag_running">Recopilando información…</string>
+    <string name="diag_copy">Copiar</string>
 </resources>
