@@ -237,7 +237,9 @@ function setupQuickActions() {
         getHosts();
     };
     document.getElementById('quick-update').onclick = async () => {
-        await runInDialog(getString('run_updating_hosts'), ['--force-update']);
+        const box = document.getElementById('status-box');
+        box.classList.add('busy');
+        try { await runInDialog(getString('run_updating_hosts'), ['--force-update']); } finally { box.classList.remove('busy'); }
         refresh();
     };
     document.getElementById('quick-toggle').onclick = async () => {

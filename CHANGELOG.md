@@ -4,6 +4,12 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 2.7.0 (HostSentinel)
+- webui: visual refresh. System sans-serif font everywhere, a bigger status card on Home (state icon, large blocked counter, moving bar while updating), pure black theme for OLED screens (switch in More), light haptic feedback
+- webui: clearer list names (Blocklists, Allowlists, Allowed, Blocked, Advanced rules) in English and Spanish
+- webui: Hosts lists fold and unfold from their title with a counter, state is remembered; they open on their own while searching or filtering
+- webui + module: every source shows a health dot (ok / empty / failed / disabled) and its download size
+- webui: removing an entry shows an "Undo" button instead of being final
 ### 2.6.1 (HostSentinel)
 - webui + module: new "Check links" button in the Sources box tests every source and marks the dead ones (404, 403...); one tap removes them (`--check-sources`, `--remove-dead-sources`). Nothing is removed when there is no connection
 - module: sources can be plain domain lists (one hostname per line) and adblock lists (`||example.com^`); rules with options, paths or cosmetic filters are skipped

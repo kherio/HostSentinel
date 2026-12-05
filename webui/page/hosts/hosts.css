@@ -251,3 +251,19 @@
 #catalog-open { align-self: flex-start; margin-top: 8px; }
 
 #diagnose-text { margin: 0; font-size: 0.72em; line-height: 1.45; white-space: pre-wrap; word-break: break-all; user-select: text; }
+
+/* collapsible lists */
+.box[data-foldable] .box-header { align-items: center; }
+.box[data-foldable] .box-header h2 { cursor: pointer; user-select: none; margin: 0; }
+.box-count-wrap { flex: 1; display: flex; }
+.box-header .box-chevron { cursor: pointer; margin-right: -2px; }
+.box-chevron { width: 22px; height: 22px; fill: currentColor; opacity: 0.7; transition: transform .2s; flex-shrink: 0; }
+.box.folded .box-chevron { transform: rotate(-90deg); }
+.box.folded [id$="-list"] { display: none; }
+.box-count { font-size: 0.8em; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.box-count:empty { display: none; }
+/* source health dot */
+.src-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px; vertical-align: baseline; background: #2e9e57; }
+.src-dot.warn { background: #e0a100; }
+.src-dot.bad { background: var(--md-sys-color-error); }
+.src-dot.off { background: var(--md-sys-color-outline); }

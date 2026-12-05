@@ -1,0 +1,61 @@
+/* Visual refresh: system font, pure black option, richer status card, small touches */
+:root {
+    --hs-font: system-ui, "Google Sans", Roboto, "Segoe UI", sans-serif;
+    --md-ref-typeface-brand: var(--hs-font);
+    --md-ref-typeface-plain: var(--hs-font);
+}
+body, button, input, textarea, select, h1, h2, h3, h4 { font-family: var(--hs-font); }
+h2, h3 { letter-spacing: 0; }
+.box h2 { font-weight: 600; }
+
+/* pure black on OLED screens, switchable in More */
+@media (prefers-color-scheme: dark) {
+    :root.amoled {
+        --md-sys-color-background: #000;
+        --md-sys-color-surface: #000;
+        --md-sys-color-surface-dim: #000;
+        --md-sys-color-surface-container-lowest: #000;
+        --md-sys-color-surface-container-low: #0a0a0c;
+        --md-sys-color-surface-container: #111114;
+        --md-sys-color-surface-container-high: #18181c;
+        --md-sys-color-surface-container-highest: #202024;
+        --md-sys-color-tonal-surface: #101013;
+    }
+}
+
+/* spacing and touch targets */
+.box { box-shadow: 0 1px 2px color-mix(in srgb, #000 8%, transparent); }
+md-filled-button, md-text-button { --md-filled-button-container-height: 44px; }
+.list-item { min-height: 52px; }
+
+/* status card */
+#status-box { padding: 22px 20px 20px; }
+.status-head { gap: 14px; }
+.status-head h2 { font-size: 1.5em; font-weight: 650; }
+.status-dot {
+    width: 48px; height: 48px;
+    display: grid; place-items: center;
+    background: color-mix(in srgb, var(--md-sys-color-outline) 25%, transparent) !important;
+    color: var(--md-sys-color-outline);
+    box-shadow: none;
+}
+.status-dot svg { width: 28px; height: 28px; fill: currentColor; }
+#status-box[data-state="active"] .status-dot { background: color-mix(in srgb, #2e9e57 24%, transparent) !important; color: #2e9e57; }
+#status-box[data-state="paused"] .status-dot { background: color-mix(in srgb, #e0a100 26%, transparent) !important; color: #e0a100; }
+#status-box[data-state="error"] .status-dot { background: color-mix(in srgb, var(--md-sys-color-error) 22%, transparent) !important; color: var(--md-sys-color-error); }
+#status-box[data-state="adaway"] .status-dot { background: color-mix(in srgb, var(--md-sys-color-primary) 22%, transparent) !important; color: var(--md-sys-color-primary); }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.stat:first-child { grid-column: 1 / -1; padding: 12px 14px; }
+.stat:first-child .stat-value { font-size: 2.1em; font-weight: 700; line-height: 1.1; }
+.stat:first-child .stat-label { font-size: 0.8em; }
+
+/* update in progress: thin moving bar on top of the card */
+#status-box.busy::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--md-sys-color-primary), transparent);
+    background-size: 40% 100%; background-repeat: no-repeat;
+    animation: hs-slide 1.1s linear infinite;
+}
+@keyframes hs-slide { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+
+@media (prefers-reduced-motion: reduce) { #status-box.busy::before { animation: none; } }

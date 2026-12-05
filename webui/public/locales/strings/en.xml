@@ -48,7 +48,7 @@
     <string name="control_panel_cron_false">Crontab entry removed</string>
     <string name="control_panel_monitor_network_activity">Monitor Network Activity</string>
     <!-- Custom -->
-    <string name="custom_title">Custom Rules</string>
+    <string name="custom_title">Advanced rules</string>
     <string name="custom_guide1">Add custom redirects here</string>
     <string name="custom_example">Example:</string>
     <string name="custom_format">Format:</string>
@@ -57,7 +57,7 @@
     <!-- Import -->
     <string name="import_custom_title">Import Custom Rules</string>
     <!-- Source -->
-    <string name="source_title">Sources</string>
+    <string name="source_title">Blocklists</string>
     <string name="source_guide1">Blacklist sources</string>
     <string name="source_guide2">Custom rulesets</string>
     <string name="source_format">Format:</string>
@@ -65,17 +65,17 @@
     <string name="source_source_page">More Sources</string>
     <string name="source_prompt_fail">%s is already in source</string>
     <!-- Blacklist -->
-    <string name="blacklist_title">Blacklist</string>
+    <string name="blacklist_title">Blocked</string>
     <string name="blacklist_guide1">Everything you add here will be blacklisted</string>
     <string name="blacklist_example">Example:</string>
     <string name="blacklist_prompt_fail">%s is already in blacklist</string>
     <!-- Whitelist -->
-    <string name="whitelist_title">Whitelist</string>
+    <string name="whitelist_title">Allowed</string>
     <string name="whitelist_guide1">Everything you add here won&apos;t be blacklisted</string>
     <string name="whitelist_example">Example:</string>
     <string name="whitelist_prompt_fail">%s is already in whitelist</string>
     <!-- Sources -->
-    <string name="sources_whitelist_title">Whitelist Sources</string>
+    <string name="sources_whitelist_title">Allowlists</string>
     <string name="sources_whitelist_guide1">Add whitelist sources here</string>
     <string name="sources_whitelist_format">Format:</string>
     <string name="sources_whitelist_example">Example:</string>
@@ -216,4 +216,8 @@
     <string name="diag_item">Diagnostics</string>
     <string name="diag_running">Collecting information…</string>
     <string name="diag_copy">Copy</string>
+    <string name="undo">Undo</string>
+    <string name="undo_removed">%s removed</string>
+    <string name="amoled_title">Pure black theme (AMOLED)</string>
+    <string name="hosts_source_off">Disabled</string>
 </resources>
