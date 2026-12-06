@@ -6,6 +6,7 @@ import { FileSelector } from '../../utils/file_selector.js';
 import { addCopyToClipboardListeners, setupDocsMenu } from '../../utils/docs.js';
 import { formatCapturedLogs, capturedLogs } from '../../utils/log_catcher.js';
 import { openAllowMenu } from '../../utils/allow.js';
+import { openInspect } from '../../utils/inspect.js';
 
 let isDownloading = false;
 
@@ -577,7 +578,8 @@ function controlPanelEventlistener(event) {
         "export": exportConfig,
         "restore": restoreConfig,
         "view-webui-log": openLogViewer,
-        "diagnose": openDiagnostics
+        "diagnose": openDiagnostics,
+        "inspect-apps": openInspect
     };
 
     Object.entries(controlPanel).forEach(([element, functionName]) => {

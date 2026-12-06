@@ -212,6 +212,28 @@
             </div>
         </md-dialog>
 
+        <!-- Inspect apps -->
+        <md-dialog id="inspect-dialog" class="input-dialog">
+            <div slot="headline"><span id="inspect-title" data-i18n="inspect_item"></span></div>
+            <div slot="content">
+                <div id="inspect-start">
+                    <div data-i18n="inspect_desc"></div>
+                    <div class="inspect-buttons">
+                        <md-filled-button data-secs="30">30 s</md-filled-button>
+                        <md-filled-button data-secs="60">60 s</md-filled-button>
+                        <md-filled-button data-secs="120">120 s</md-filled-button>
+                    </div>
+                </div>
+                <div id="inspect-stop" style="display:none"><md-filled-button data-i18n="inspect_stop"></md-filled-button></div>
+                <div id="inspect-status"></div>
+                <md-text-button id="inspect-back" style="display:none" data-i18n="inspect_back"></md-text-button>
+                <div id="inspect-list"></div>
+            </div>
+            <div slot="actions">
+                <md-text-button class="close-btn" data-i18n="global_close">Close</md-text-button>
+            </div>
+        </md-dialog>
+
         <!-- Diagnostics report -->
         <md-dialog id="diagnose-dialog" class="input-dialog">
             <div slot="headline" data-i18n="diag_item"></div>

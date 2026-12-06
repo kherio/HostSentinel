@@ -220,4 +220,18 @@
     <string name="undo_removed">%s removed</string>
     <string name="amoled_title">Pure black theme (AMOLED)</string>
     <string name="hosts_source_off">Disabled</string>
+    <string name="inspect_item">Inspect apps</string>
+    <string name="inspect_desc">Records which domains each app asks for and whether they are blocked. Blocking is paused during the capture and restored afterwards. Turn off Private DNS first and use your apps meanwhile.</string>
+    <string name="inspect_stop">Stop</string>
+    <string name="inspect_back">← Apps</string>
+    <string name="inspect_empty">No queries captured yet.</string>
+    <string name="inspect_app_sub">%1$s queries · %2$s blocked domains</string>
+    <string name="inspect_blocked">Blocked</string>
+    <string name="inspect_allowed">Allowed</string>
+    <string name="inspect_block">Block</string>
+    <string name="inspect_block_done">%1$s blocked</string>
+    <string name="inspect_running">Capturing… %1$s s left</string>
+    <string name="inspect_hint">Capturing. Use your apps now; ads are not blocked until it ends.</string>
+    <string name="inspect_unsupported">Needs an arm64 device with iptables</string>
+    <string name="inspect_failed">Could not start the capture</string>
 </resources>
