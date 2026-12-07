@@ -458,6 +458,92 @@ compute_unique_stats() {
 	rm -f "$rwdir"/src.* "$rwdir/only_once" "$rwdir/source_stats.new"
 }
 
+# --- inspect apps: which domains do apps ask for, and would they be blocked ---
+# Blocked names never leave the phone (the resolver answers them from the hosts file), so the capture
+# pauses blocking for a short while, logs the DNS queries with the uid that sent them (iptables NFLOG +
+# bin/hs-dnslog) and puts everything back. Needs plain DNS: private DNS hides the names.
+INSPECT_GROUP=91
+inspect_rules() {
+	for _t in iptables ip6tables; do
+		command -v $_t > /dev/null 2>&1 || continue
+		$_t "$1" OUTPUT -p udp --dport 53 -j NFLOG --nflog-group $INSPECT_GROUP 2> /dev/null
+		$_t "$1" OUTPUT -p tcp --dport 53 -j NFLOG --nflog-group $INSPECT_GROUP 2> /dev/null
+	done
+}
+
+# raw "<uid> <name> <qtype>" -> "<uid> <count> <B|A> <name>", B = the name is in the blocklist
+inspect_summary() {
+	_raw="$rwdir/inspect.raw"; _out="$PERSISTENT_DIR/inspect_result"
+	: > "$_out"
+	[ -s "$_raw" ] || return 0
+	awk '{print "0.0.0.0 " $2}' "$_raw" | sort -u > "$rwdir/inspect.pat"
+	if [ -f "$PERSISTENT_DIR/HostSentinel_backup" ]; then
+		grep -Fxf "$rwdir/inspect.pat" "$PERSISTENT_DIR/HostSentinel_backup" | cut -d' ' -f2 > "$rwdir/inspect.blocked"
+	else
+		: > "$rwdir/inspect.blocked"
+	fi
+	awk 'NR==FNR { b[$1]=1; next }
+		{ c[$1 " " $2]++ }
+		END { for (k in c) { split(k, a, " "); print a[1], c[k], ((a[2] in b) ? "B" : "A"), a[2] } }' \
+		"$rwdir/inspect.blocked" "$_raw" | sort -k1,1n -k2,2nr > "$_out"
+	rm -f "$rwdir/inspect.pat" "$rwdir/inspect.blocked"
+}
+
+inspect_finish() {
+	trap - INT TERM
+	inspect_rules -D
+	for _i in $(busybox pidof hs-dnslog 2> /dev/null); do kill "$_i" 2> /dev/null; done
+	inspect_summary
+	rm -f "$rwdir/inspect.raw"
+	echo "done" > "$PERSISTENT_DIR/inspect_state"
+	# restore last: it may end the script
+	[ -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore
+	exit 0
+}
+
+# --inspect-app <seconds>: start the capture in the background and return at once, state in inspect_state
+inspect_app() {
+	_secs="${1:-45}"
+	case "$_secs" in ''|*[!0-9]*) _secs=45 ;; esac
+	[ "$_secs" -gt 300 ] && _secs=300
+	_bin="$MODDIR/bin/hs-dnslog"
+	if [ "$(uname -m)" != "aarch64" ] || [ ! -f "$_bin" ]; then echo "unsupported"; return 1; fi
+	if ! command -v iptables > /dev/null 2>&1; then echo "noiptables"; return 1; fi
+	if [ "$(cut -d' ' -f1 "$PERSISTENT_DIR/inspect_state" 2> /dev/null)" = "running" ]; then echo "busy"; return 1; fi
+	chmod 755 "$_bin"
+	echo "running $(( $(date +%s) + _secs ))" > "$PERSISTENT_DIR/inspect_state"
+	# detached, so closing the webui does not leave the hosts file paused
+	if command -v setsid > /dev/null 2>&1; then
+		setsid sh "$MODDIR/HostSentinel.sh" --inspect-worker "$_secs" > /dev/null 2>&1 &
+	else
+		nohup sh "$MODDIR/HostSentinel.sh" --inspect-worker "$_secs" > /dev/null 2>&1 &
+	fi
+	echo "started"
+}
+
+inspect_worker() {
+	_secs="$1"
+	: > "$rwdir/inspect.raw"
+	# pause blocking so the blocked names go out on the network too
+	[ ! -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore || reset
+	inspect_rules -I
+	trap inspect_finish INT TERM
+	"$MODDIR/bin/hs-dnslog" $INSPECT_GROUP "$_secs" > "$rwdir/inspect.raw" 2> /dev/null
+	inspect_finish
+}
+
+inspect_stop() {
+	for _i in $(busybox pidof hs-dnslog 2> /dev/null); do kill "$_i" 2> /dev/null; done
+}
+
+# after a reboot or crash in the middle of a capture: put the hosts file back
+inspect_recover() {
+	[ "$(cut -d' ' -f1 "$PERSISTENT_DIR/inspect_state" 2> /dev/null)" = "running" ] || return 0
+	inspect_rules -D
+	echo "done" > "$PERSISTENT_DIR/inspect_state"
+	[ -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore
+}
+
 # --diagnose: everything useful to report a problem, as plain text
 diagnose() {
 	_mod=$(grep '^version=' "$MODDIR/module.prop" | cut -d= -f2)
@@ -1232,6 +1318,7 @@ show_help () {
 	echo "usage:"
 	printf " --action \t\tsimulate action.sh\n"
 	printf " --diagnose \t\tprint a report to share when something fails\n"
+	printf " --inspect-app <secs>\tlog which domains apps ask for\n"
 	printf " --tcpdump \t\tsniff dns requests via tcpdump\n"
 	printf " --query <URL> \t\tcheck hosts file for pattern\n"
 	printf " --force-update \tforce an update\n" 
@@ -1272,6 +1359,10 @@ case "$1" in
 	--hosts-epoch) hosts_epoch; exit ;;
 	--refresh-status) refresh_status; exit ;;
 	--diagnose) diagnose; exit ;;
+	--inspect-app) inspect_app "$2"; exit $? ;;
+	--inspect-worker) inspect_worker "$2"; exit ;;
+	--inspect-stop) inspect_stop; exit ;;
+	--inspect-recover) inspect_recover; exit ;;
 	--check-sources) check_sources; exit $? ;;
 	--remove-dead-sources) remove_dead_sources; exit ;;
 	--why) why_blocked "$@"; exit $? ;;

@@ -4,6 +4,9 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 2.8.0 (HostSentinel)
+- webui: new "Inspect apps" (More). Captures for 30-120 s the DNS queries of every app and shows, per app, which domains it asks for and whether each one is blocked or allowed, with Block / Allow actions. Blocking is paused during the capture and restored afterwards (also after a reboot). Needs arm64, iptables with NFLOG and Private DNS off
+- native: `hs-dnslog` (source in `native/`), a tiny NFLOG reader that logs the uid and name of DNS queries
 ### 2.7.1 (HostSentinel)
 - module: updates download only the lists that changed. Besides Last-Modified, the ETag of each list is sent back to the server (`If-None-Match`), so GitHub raw lists, which never send Last-Modified, now answer "not modified" instead of being downloaded again on every update
 ### 2.7.0 (HostSentinel)

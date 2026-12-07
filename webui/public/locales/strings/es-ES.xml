@@ -220,4 +220,18 @@
     <string name="undo_removed">%s eliminado</string>
     <string name="amoled_title">Tema negro puro (AMOLED)</string>
     <string name="hosts_source_off">Desactivada</string>
+    <string name="inspect_item">Inspeccionar apps</string>
+    <string name="inspect_desc">Registra qué dominios pide cada app y si están bloqueados. El bloqueo se pausa durante la captura y se restaura después. Desactiva antes el DNS privado y usa tus apps mientras tanto.</string>
+    <string name="inspect_stop">Parar</string>
+    <string name="inspect_back">← Apps</string>
+    <string name="inspect_empty">Aún no hay consultas capturadas.</string>
+    <string name="inspect_app_sub">%1$s consultas · %2$s dominios bloqueados</string>
+    <string name="inspect_blocked">Bloqueado</string>
+    <string name="inspect_allowed">Permitido</string>
+    <string name="inspect_block">Bloquear</string>
+    <string name="inspect_block_done">%1$s bloqueado</string>
+    <string name="inspect_running">Capturando… quedan %1$s s</string>
+    <string name="inspect_hint">Capturando. Usa tus apps ahora; no se bloquean anuncios hasta que termine.</string>
+    <string name="inspect_unsupported">Requiere un dispositivo arm64 con iptables</string>
+    <string name="inspect_failed">No se pudo iniciar la captura</string>
 </resources>

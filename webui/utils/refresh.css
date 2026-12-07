@@ -59,3 +59,14 @@ md-filled-button, md-text-button { --md-filled-button-container-height: 44px; }
 @keyframes hs-slide { from { background-position: -40% 0; } to { background-position: 140% 0; } }
 
 @media (prefers-reduced-motion: reduce) { #status-box.busy::before { animation: none; } }
+
+/* Inspect apps */
+.inspect-buttons { display: flex; gap: 8px; margin: 12px 0; }
+.inspect-row { display: flex; align-items: center; gap: 8px; padding: 10px 4px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.inspect-main { flex: 1; min-width: 0; }
+.inspect-title { overflow-wrap: anywhere; font-size: 0.95em; }
+.inspect-sub { font-size: 0.8em; opacity: .7; }
+.inspect-badge { font-size: 0.75em; padding: 2px 8px; border-radius: 10px; }
+.inspect-badge.b { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.inspect-badge.a { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+#inspect-status { margin: 8px 0; opacity: .8; }

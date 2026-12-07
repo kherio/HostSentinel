@@ -206,3 +206,5 @@ if [ ! "$APATCH" = true ] && [ ! "$KSU" = true ]; then
 fi
 
 # EOF
+# a capture of app DNS queries that was cut short (reboot) must not leave blocking paused
+( sleep 15; sh $MODDIR/HostSentinel.sh --inspect-recover ) &
