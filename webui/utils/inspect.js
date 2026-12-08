@@ -47,6 +47,7 @@ function render() {
     const list = $('inspect-list');
     list.innerHTML = '';
     $('inspect-back').style.display = current === null ? 'none' : '';
+    $('inspect-start').style.display = current === null ? '' : 'none';
     if (!data.length) { list.textContent = getString('inspect_empty'); return; }
     if (current === null) {
         const apps = {};
