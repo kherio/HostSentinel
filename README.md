@@ -6,6 +6,13 @@ Systemless hosts for APatch, KernelSU and Magisk
 
 Fully standalone, self-updating. A hardened fork of [bindhosts](https://github.com/bindhosts/bindhosts) by xx and KOWX712.
 
+<p align="center">
+  <img src="Documentation/screenshots/webui_home.png" width="23%" alt="Home">
+  <img src="Documentation/screenshots/webui_hosts.png" width="23%" alt="Hosts lists">
+  <img src="Documentation/screenshots/webui_inspect_apps.png" width="23%" alt="Inspect apps">
+  <img src="Documentation/screenshots/webui_inspect_domains.png" width="23%" alt="Domains requested by an app">
+</p>
+
 ## What is different from upstream
 
 Security and reliability
@@ -16,12 +23,13 @@ Security and reliability
 Updates
 - Built-in update detector and updater (WebUI banner, `--check-update`, `--update`), sha256 verified, only from this repo's releases
 - Canary builds from the repo's rolling `canary` pre-release
-- Faster hosts updates: sources are downloaded in parallel, with conditional requests (If-Modified-Since, gzip) and a local cache; an unreachable source falls back to its cached copy and nothing is rebuilt when no list changed
+- Faster hosts updates: sources are downloaded in parallel, with conditional requests (If-Modified-Since, ETag, gzip) and a local cache; an unreachable source falls back to its cached copy and nothing is rebuilt when no list changed
 
 WebUI
-- Home: state-colored status card with counters, last update, Update now / Pause / Resume, auto-update switch with the next scheduled run
+- Home: state-colored status card (pure black theme for OLED in More) with counters, last update, Update now / Pause / Resume, auto-update switch with the next scheduled run
 - Home search: Allow a blocked domain with one tap, or Block a domain that is not in the list
-- Hosts: search, a single Add dialog, a switch per source and custom rule, domain count per source (failed sources are flagged) and a row menu (edit, enable/disable, copy, delete)
+- Inspect apps (More): records for 30-120 s the DNS queries of every app and shows, per app, which domains it asks for and whether each is blocked or allowed; tap the badge to flip it. Needs arm64, iptables with NFLOG and Private DNS off
+- Hosts: search, per-list Add buttons (blocklists, allowlists, custom rules), link checker for dead sources, foldable lists, a switch per source and custom rule, domain count per source (failed sources are flagged) and a row menu (edit, enable/disable, copy, delete)
 
 Command line
 - Source catalog (Hosts > Add > Browse catalog), update schedule with weekdays and a Wi-Fi only option, temporary allow (1 hour, re-blocked automatically) and unique domains per source
