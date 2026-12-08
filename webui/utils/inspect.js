@@ -65,15 +65,22 @@ function render() {
         const badge = document.createElement('span');
         badge.className = 'inspect-badge ' + (e.blocked ? 'b' : 'a');
         badge.textContent = getString(e.blocked ? 'inspect_blocked' : 'inspect_allowed');
+        const block = async () => {
+            const ok = (await exec(`${SH} --blacklist ${shQuote(e.name)}`)).errno === 0;
+            showPrompt(getString(ok ? 'inspect_block_done' : 'query_remove_error', e.name), ok);
+            if (ok) { data.forEach(x => { if (x.name === e.name) x.blocked = true; }); render(); }
+        };
+        const unblock = async () => {
+            if (await allowDomains([e.name], 0)) { data.forEach(x => { if (x.name === e.name) x.blocked = false; }); render(); }
+        };
         const r = row(e.name, `${e.count}×`, () => {
             openRowMenu(r, e.blocked
-                ? [{ icon: 'check', label: getString('allow_always'), run: async () => { if (await allowDomains([e.name], 0)) { e.blocked = false; render(); } } }]
-                : [{ icon: 'pause', label: getString('inspect_block'), run: async () => {
-                    const ok = (await exec(`${SH} --blacklist ${shQuote(e.name)}`)).errno === 0;
-                    showPrompt(getString(ok ? 'inspect_block_done' : 'query_remove_error', e.name), ok);
-                    if (ok) { data.forEach(x => { if (x.name === e.name) x.blocked = true; }); render(); }
-                } }]);
+                ? [{ icon: 'check', label: getString('allow_always'), run: unblock },
+                   { icon: 'timer', label: getString('allow_one_hour'), run: async () => { if (await allowDomains([e.name], 60)) { data.forEach(x => { if (x.name === e.name) x.blocked = false; }); render(); } } }]
+                : [{ icon: 'pause', label: getString('inspect_block'), run: block }]);
         }, badge);
+        badge.style.cursor = 'pointer';
+        badge.onclick = ev => { ev.stopPropagation(); (e.blocked ? unblock : block)(); };
         list.appendChild(r);
     });
 }

@@ -4,6 +4,8 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 2.8.1 (HostSentinel)
+- webui: in Inspect apps, tapping the Blocked / Allowed badge of a domain now toggles it (allow or block) in one tap; the row menu also offers "allow for 1 hour"
 ### 2.8.0 (HostSentinel)
 - webui: new "Inspect apps" (More). Captures for 30-120 s the DNS queries of every app and shows, per app, which domains it asks for and whether each one is blocked or allowed, with Block / Allow actions. Blocking is paused during the capture and restored afterwards (also after a reboot). Needs arm64, iptables with NFLOG and Private DNS off
 - native: `hs-dnslog` (source in `native/`), a tiny NFLOG reader that logs the uid and name of DNS queries
