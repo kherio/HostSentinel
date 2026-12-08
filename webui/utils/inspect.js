@@ -10,6 +10,8 @@ let timer = null;
 let data = [];       // {uid, count, blocked, name}
 let names = {};      // uid -> label
 let current = null;  // uid being shown, null = app list
+let query = '';      // search filter
+let capturedAt = 0;  // epoch of the last capture
 
 const $ = id => document.getElementById(id);
 
@@ -22,20 +24,35 @@ async function loadNames() {
     });
 }
 
+function firstPkg(uid) { return (names[uid] || '').split(', ')[0]; }
+
+function icon(uid) {
+    const img = document.createElement('img');
+    img.className = 'inspect-icon';
+    const pkg = firstPkg(uid);
+    if (pkg) img.src = `ksu://icon/${pkg}`;
+    img.onerror = () => { img.style.display = 'none'; };
+    return img;
+}
+
 function label(uid) {
     return names[uid] || (uid === '0' ? 'root' : uid === '1000' ? 'system' : `uid ${uid}`);
 }
 
 async function loadResult() {
     const r = await exec(`cat ${basePath}/inspect_result 2>/dev/null; true`);
+    const t = await exec(`stat -c %Y ${basePath}/inspect_result 2>/dev/null`);
+    capturedAt = parseInt(t.stdout.trim()) || 0;
+    if (capturedAt < 1e9) capturedAt = 0;
     data = r.stdout.split('\n').map(l => l.trim().split(' ')).filter(a => a.length >= 4)
         .map(([uid, count, kind, ...n]) => ({ uid, count: +count, blocked: kind === 'B', name: n.join(' ') }));
 }
 
-function row(title, sub, onClick, extra) {
+function row(title, sub, onClick, extra, lead) {
     const d = document.createElement('div');
     d.className = 'inspect-row';
-    d.innerHTML = '<div class="inspect-main"><div class="inspect-title"></div><div class="inspect-sub"></div></div>';
+    if (lead) d.appendChild(lead);
+    d.insertAdjacentHTML('beforeend', '<div class="inspect-main"><div class="inspect-title"></div><div class="inspect-sub"></div></div>');
     d.querySelector('.inspect-title').textContent = title;
     d.querySelector('.inspect-sub').textContent = sub;
     if (extra) d.appendChild(extra);
@@ -43,41 +60,70 @@ function row(title, sub, onClick, extra) {
     return d;
 }
 
+function when() {
+    if (!capturedAt) return '';
+    return getString('inspect_last', new Date(capturedAt * 1000).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }));
+}
+
+async function blockMany(domains) {
+    const ok = (await exec(`${SH} --blacklist ${domains.map(shQuote).join(' ')}`)).errno === 0;
+    showPrompt(getString(ok ? 'inspect_block_done' : 'query_remove_error', domains.length > 1 ? `${domains.length}` : domains[0]), ok);
+    if (ok) { data.forEach(x => { if (domains.includes(x.name)) x.blocked = true; }); render(); }
+}
+
+function confirmBlockAll(domains) {
+    const dlg = $('inspect-confirm');
+    $('inspect-confirm-msg').textContent = getString('inspect_block_all_msg', domains.length);
+    $('inspect-confirm-ok').onclick = () => { dlg.close(); blockMany(domains); };
+    dlg.show();
+}
+
 function render() {
     const list = $('inspect-list');
     list.innerHTML = '';
     $('inspect-back').style.display = current === null ? 'none' : '';
     $('inspect-start').style.display = current === null ? '' : 'none';
+    $('inspect-search').style.display = data.length && current === null ? '' : 'none';
+    $('inspect-last').textContent = current === null && data.length ? when() : '';
+    $('inspect-block-all').style.display = 'none';
+    $('inspect-title').textContent = current === null ? getString('inspect_item') : label(current);
     if (!data.length) { list.textContent = getString('inspect_empty'); return; }
+    const q = query.trim().toLowerCase();
     if (current === null) {
         const apps = {};
         data.forEach(e => {
-            const a = apps[e.uid] ||= { uid: e.uid, total: 0, blocked: 0 };
+            const a = apps[e.uid] ||= { uid: e.uid, total: 0, blocked: 0, hit: false };
             a.total += e.count;
             if (e.blocked) a.blocked += 1;
+            if (q && e.name.includes(q)) a.hit = true;
         });
-        Object.values(apps).sort((a, b) => b.total - a.total).forEach(a => {
-            list.appendChild(row(label(a.uid), getString('inspect_app_sub', a.total, a.blocked), () => { current = a.uid; render(); }));
-        });
+        Object.values(apps)
+            .filter(a => !q || label(a.uid).toLowerCase().includes(q) || a.hit)
+            .sort((a, b) => b.total - a.total)
+            .forEach(a => {
+                list.appendChild(row(label(a.uid), getString('inspect_app_sub', a.total, a.blocked), () => { current = a.uid; render(); }, null, icon(a.uid)));
+            });
         return;
     }
-    $('inspect-title').textContent = label(current);
-    data.filter(e => e.uid === current).sort((a, b) => (b.blocked - a.blocked) || (b.count - a.count)).forEach(e => {
+    const mine = data.filter(e => e.uid === current);
+    const open = mine.filter(e => !e.blocked).map(e => e.name);
+    const bAll = $('inspect-block-all');
+    if (open.length > 1) {
+        bAll.style.display = '';
+        bAll.textContent = getString('inspect_block_all', open.length);
+        bAll.onclick = () => confirmBlockAll([...new Set(open)]);
+    }
+    mine.sort((a, b) => (b.blocked - a.blocked) || (b.count - a.count)).forEach(e => {
         const badge = document.createElement('span');
         badge.className = 'inspect-badge ' + (e.blocked ? 'b' : 'a');
         badge.textContent = getString(e.blocked ? 'inspect_blocked' : 'inspect_allowed');
-        const block = async () => {
-            const ok = (await exec(`${SH} --blacklist ${shQuote(e.name)}`)).errno === 0;
-            showPrompt(getString(ok ? 'inspect_block_done' : 'query_remove_error', e.name), ok);
-            if (ok) { data.forEach(x => { if (x.name === e.name) x.blocked = true; }); render(); }
-        };
-        const unblock = async () => {
-            if (await allowDomains([e.name], 0)) { data.forEach(x => { if (x.name === e.name) x.blocked = false; }); render(); }
-        };
+        const setState = v => { data.forEach(x => { if (x.name === e.name) x.blocked = v; }); render(); };
+        const block = () => blockMany([e.name]);
+        const unblock = async () => { if (await allowDomains([e.name], 0)) setState(false); };
         const r = row(e.name, `${e.count}×`, () => {
             openRowMenu(r, e.blocked
                 ? [{ icon: 'check', label: getString('allow_always'), run: unblock },
-                   { icon: 'timer', label: getString('allow_one_hour'), run: async () => { if (await allowDomains([e.name], 60)) { data.forEach(x => { if (x.name === e.name) x.blocked = false; }); render(); } } }]
+                   { icon: 'timer', label: getString('allow_one_hour'), run: async () => { if (await allowDomains([e.name], 60)) setState(false); } }]
                 : [{ icon: 'pause', label: getString('inspect_block'), run: block }]);
         }, badge);
         badge.style.cursor = 'pointer';
@@ -125,6 +171,9 @@ async function start(secs) {
 export function openInspect() {
     const dialog = $('inspect-dialog');
     current = null;
+    query = '';
+    $('inspect-search').value = '';
+    $('inspect-search').oninput = ev => { query = ev.target.value; render(); };
     dialog.show();
     $('inspect-back').onclick = () => { current = null; render(); };
     $('inspect-stop').onclick = () => exec(`${SH} --inspect-stop`);

@@ -5,6 +5,7 @@ import { setupDocsMenu } from '../../utils/docs.js';
 import { openAllowMenu } from '../../utils/allow.js';
 import { getString, lang } from '../../utils/language.js';
 import modes from './modes.json';
+import { openInspect } from '../../utils/inspect.js';
 
 let clickCount = 0, clickTimeout = 0;
 
@@ -236,6 +237,7 @@ function setupQuickActions() {
         updateLastModified();
         getHosts();
     };
+    document.getElementById('home-inspect').onclick = openInspect;
     document.getElementById('quick-update').onclick = async () => {
         const box = document.getElementById('status-box');
         box.classList.add('busy');

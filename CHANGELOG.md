@@ -4,6 +4,10 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 3.0.0 (HostSentinel)
+- module: safety net for updates. A new hosts file that lost more than half of its entries (same sources) or is empty is discarded and the working one is kept; after writing, the file is verified and the previous one is put back if it is incomplete. `--diagnose` shows the reason
+- webui: Inspect apps shows app icons, has a search box (apps and domains), remembers and dates the last capture, can block all the allowed domains of an app at once (with confirmation) and opens straight from Home
+- webui: More is reorganized: a new Tools section (Inspect apps, Diagnostics), and a shortcut to AdReaper for the ads a hosts file cannot block
 ### 2.9.0 (HostSentinel)
 - docs: README with screenshots
 - webui: in Inspect apps, tapping the Blocked / Allowed badge of a domain now toggles it (allow or block) in one tap; the row menu also offers "allow for 1 hour"

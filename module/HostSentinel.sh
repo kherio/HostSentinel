@@ -558,6 +558,7 @@ diagnose() {
 	if [ -f "$target_hostsfile" ]; then
 		echo "hosts: $(grep -c '^0\.0\.0\.0 ' "$target_hostsfile") blocked | $(wc -c < "$target_hostsfile" | tr -d ' ') bytes | $(date -r "$target_hostsfile" '+%Y-%m-%d %H:%M')"
 		[ "$(tail -n 1 "$target_hostsfile")" = "# HostSentinel v$versionCode" ] && echo "marker: ok" || echo "marker: missing or from another version"
+	[ -s "$PERSISTENT_DIR/last_guard" ] && echo "guard: $(cat "$PERSISTENT_DIR/last_guard")"
 	else
 		echo "hosts: target file missing"
 	fi
@@ -783,10 +784,32 @@ adblock() {
 	LC_ALL=C sort -u "$rwdir/temphosts" > "$rwdir/temp.sorted"
 	LC_ALL=C sort $SORT_MERGE -u $(cat "$rwdir/merge_list") "$rwdir/temp.sorted" | grep -Fvf "$rwdir/tempwhitelist" >> "$rwdir/newhosts"
 	rm -f "$rwdir/temp.sorted" "$rwdir/merge_list"
+	# sanity check before touching the live hosts file: with the same sources, a result that lost more
+	# than half of the entries (or is empty) means something went wrong, keep what works
+	new_count=$(grep -c '^0\.0\.0\.0 ' "$rwdir/newhosts")
+	old_count=$(grep -c '^0\.0\.0\.0 ' "$target_hostsfile" 2> /dev/null)
+	src_sig=$(cksum < "$PERSISTENT_DIR/sources.txt" 2> /dev/null | cut -d' ' -f1)
+	if [ "$old_count" -ge 1000 ] && [ "$src_sig" = "$(cat "$PERSISTENT_DIR/.src_sig" 2> /dev/null)" ] && [ $((new_count * 2)) -lt "$old_count" ]; then
+		echo "[!] new hosts looks wrong ($new_count entries, was $old_count): previous hosts kept"
+		echo "$(date '+%F %T') new $new_count, previous $old_count: update discarded" > "$PERSISTENT_DIR/last_guard"
+		rm -f "$rwdir/temphosts" "$rwdir/tempwhitelist" "$rwdir/remote_whitelist" "$rwdir/newhosts" "$rwdir"/src.* "$rwdir/merge_list"
+		return
+	fi
 	# mark it, will be read by service.sh to deduce
 	echo "# HostSentinel v$versionCode" >> "$rwdir/newhosts"
+	cp "$target_hostsfile" "$rwdir/oldhosts" 2> /dev/null
 	# cat and not mv, the target may be a bind mount source
 	cat "$rwdir/newhosts" > $target_hostsfile
+	# written completely? otherwise put the previous file back
+	if [ "$(grep -c '^0\.0\.0\.0 ' "$target_hostsfile")" != "$new_count" ] || [ "$(tail -n 1 "$target_hostsfile")" != "# HostSentinel v$versionCode" ]; then
+		echo "[!] hosts file failed verification, previous one restored"
+		[ -s "$rwdir/oldhosts" ] && cat "$rwdir/oldhosts" > $target_hostsfile
+		echo "$(date '+%F %T') write failed, previous hosts restored" > "$PERSISTENT_DIR/last_guard"
+		rm -f "$rwdir/oldhosts" "$PERSISTENT_DIR/.build_sig"
+		return
+	fi
+	rm -f "$rwdir/oldhosts" "$PERSISTENT_DIR/last_guard"
+	echo "$src_sig" > "$PERSISTENT_DIR/.src_sig"
 	echo "$build_sig" > "$PERSISTENT_DIR/.build_sig"
 }
 

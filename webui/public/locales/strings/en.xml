@@ -234,4 +234,11 @@
     <string name="inspect_hint">Capturing. Use your apps now; ads are not blocked until it ends.</string>
     <string name="inspect_unsupported">Needs an arm64 device with iptables</string>
     <string name="inspect_failed">Could not start the capture</string>
+    <string name="more_tools">Tools</string>
+    <string name="more_adreaper">Ads still showing? Try AdReaper</string>
+    <string name="inspect_search">Search apps or domains</string>
+    <string name="inspect_last">Last capture: %1$s</string>
+    <string name="inspect_block_all">Block all allowed (%1$s)</string>
+    <string name="inspect_block_all_title">Block all?</string>
+    <string name="inspect_block_all_msg">%1$s domains this app asked for will be blocked. Some of them may be needed for the app to work; you can allow any of them again.</string>
 </resources>

@@ -572,6 +572,7 @@ function controlPanelEventlistener(event) {
         "update-toggle-container": toggleModuleUpdate,
         "action-redirect-container": toggleActionRedirectWebui,
         "cron-toggle-container": toggleCron,
+        "adreaper-link": () => linkRedirect('https://github.com/kherio/AdReaper'),
         "github-issues": () => linkRedirect('https://github.com/kherio/HostSentinel/issues/new'),
         "check-update": manualUpdateCheck,
         "canary-update": canaryUpdate,
