@@ -38,6 +38,8 @@ Command line
 
 Installing over a previous version migrates your lists and settings automatically.
 
+> **Some ads may still get through.** A hosts file can only block domains, so ads served from the same domain as the content (or inside the app itself) are out of its reach. For those, pair HostSentinel with [AdReaper](https://github.com/kherio/AdReaper), an Xposed module that blocks ads inside the apps.
+
 ## Features
 
 - WebUI and action button control
