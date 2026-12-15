@@ -4,6 +4,9 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 3.1.0 (HostSentinel)
+- webui: Inspect apps can capture a single app. Pick a duration (30 s to 10 min), then "All apps" or "One app…" and choose it from your installed apps (with names and icons). The list updates live while capturing
+- module: `--inspect-app <secs> [uid]` filters the capture by uid with an iptables owner match
 ### 3.0.0 (HostSentinel)
 - module: safety net for updates. A new hosts file that lost more than half of its entries (same sources) or is empty is discarded and the working one is kept; after writing, the file is verified and the previous one is put back if it is incomplete. `--diagnose` shows the reason
 - webui: Inspect apps shows app icons, has a search box (apps and domains), remembers and dates the last capture, can block all the allowed domains of an app at once (with confirmation) and opens straight from Home

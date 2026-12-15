@@ -75,3 +75,7 @@ md-filled-button, md-text-button { --md-filled-button-container-height: 44px; }
 #inspect-search { width: 100%; box-sizing: border-box; margin: 8px 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--md-sys-color-outline); background: transparent; color: var(--md-sys-color-on-surface); font: inherit; }
 #inspect-last { font-size: 0.8em; opacity: .7; margin-bottom: 4px; }
 #inspect-block-all { margin: 8px 0; }
+
+.inspect-buttons { flex-wrap: wrap; }
+.inspect-chip { border: 1px solid var(--md-sys-color-outline); background: transparent; color: var(--md-sys-color-on-surface); border-radius: 16px; padding: 6px 12px; font: inherit; font-size: 0.85em; }
+.inspect-chip.sel { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent; }

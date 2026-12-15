@@ -221,7 +221,7 @@
     <string name="amoled_title">Pure black theme (AMOLED)</string>
     <string name="hosts_source_off">Disabled</string>
     <string name="inspect_item">Inspect apps</string>
-    <string name="inspect_desc">Records which domains each app asks for and whether they are blocked. Blocking is paused during the capture and restored afterwards. Turn off Private DNS first and use your apps meanwhile.</string>
+    <string name="inspect_desc">Shows the domains apps ask for and whether they are blocked, live. Blocking is paused while capturing. Turn off Private DNS first.</string>
     <string name="inspect_stop">Stop</string>
     <string name="inspect_back">← Apps</string>
     <string name="inspect_empty">No queries captured yet.</string>
@@ -241,4 +241,7 @@
     <string name="inspect_block_all">Block all allowed (%1$s)</string>
     <string name="inspect_block_all_title">Block all?</string>
     <string name="inspect_block_all_msg">%1$s domains this app asked for will be blocked. Some of them may be needed for the app to work; you can allow any of them again.</string>
+    <string name="inspect_all">All apps</string>
+    <string name="inspect_one">One app…</string>
+    <string name="inspect_pick">Choose the app to capture</string>
 </resources>
