@@ -4,6 +4,8 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 3.1.2 (HostSentinel)
+- inspect apps: the one-app capture no longer filters by uid in iptables (it could miss queries that the all-apps capture saw); everything is captured and the chosen app is selected afterwards, with a back arrow to see the rest
 ### 3.1.1 (HostSentinel)
 - webui: fixed the Close button of Inspect apps (and its Block-all confirmation) doing nothing
 ### 3.1.0 (HostSentinel)

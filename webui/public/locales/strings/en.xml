@@ -244,4 +244,5 @@
     <string name="inspect_all">All apps</string>
     <string name="inspect_one">One app…</string>
     <string name="inspect_pick">Choose the app to capture</string>
+    <string name="inspect_none_app">No queries from this app yet. Use the app and check the full list with the back arrow: some apps ask through another process.</string>
 </resources>
