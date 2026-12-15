@@ -4,6 +4,8 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 3.1.1 (HostSentinel)
+- webui: fixed the Close button of Inspect apps (and its Block-all confirmation) doing nothing
 ### 3.1.0 (HostSentinel)
 - webui: Inspect apps can capture a single app. Pick a duration (30 s to 10 min), then "All apps" or "One app…" and choose it from your installed apps (with names and icons). The list updates live while capturing
 - module: `--inspect-app <secs> [uid]` filters the capture by uid with an iptables owner match
