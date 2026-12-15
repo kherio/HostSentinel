@@ -219,9 +219,15 @@
                 <div id="inspect-start">
                     <div data-i18n="inspect_desc"></div>
                     <div class="inspect-buttons">
-                        <md-filled-button data-secs="30">30 s</md-filled-button>
-                        <md-filled-button data-secs="60">60 s</md-filled-button>
-                        <md-filled-button data-secs="120">120 s</md-filled-button>
+                        <button class="inspect-chip" data-secs="30">30 s</button>
+                        <button class="inspect-chip" data-secs="60">1 min</button>
+                        <button class="inspect-chip" data-secs="120">2 min</button>
+                        <button class="inspect-chip" data-secs="300">5 min</button>
+                        <button class="inspect-chip" data-secs="600">10 min</button>
+                    </div>
+                    <div class="inspect-buttons">
+                        <md-filled-button id="inspect-all" data-i18n="inspect_all"></md-filled-button>
+                        <md-filled-button id="inspect-one" data-i18n="inspect_one"></md-filled-button>
                     </div>
                 </div>
                 <div id="inspect-stop" style="display:none"><md-filled-button data-i18n="inspect_stop"></md-filled-button></div>

@@ -1,5 +1,5 @@
 // Inspect apps: capture which domains each app asks for and show what would be blocked
-import { exec } from 'kernelsu-alt';
+import { exec, listPackages, getPackagesInfo } from 'kernelsu-alt';
 import { moduleDirectory, shQuote, showPrompt, basePath } from './util.js';
 import { getString } from './language.js';
 import { openRowMenu } from './menu.js';
@@ -12,6 +12,11 @@ let names = {};      // uid -> label
 let current = null;  // uid being shown, null = app list
 let query = '';      // search filter
 let capturedAt = 0;  // epoch of the last capture
+let running = false;
+let secs = 60;       // selected duration
+let picking = false; // choosing the app to capture
+let apps = [];       // installed user apps for the picker: {uid, pkg, label}
+const labels = {};   // uid -> app label
 
 const $ = id => document.getElementById(id);
 
@@ -36,7 +41,24 @@ function icon(uid) {
 }
 
 function label(uid) {
-    return names[uid] || (uid === '0' ? 'root' : uid === '1000' ? 'system' : `uid ${uid}`);
+    return labels[uid] || names[uid] || (uid === '0' ? 'root' : uid === '1000' ? 'system' : `uid ${uid}`);
+}
+
+async function loadApps() {
+    if (apps.length) return;
+    try {
+        // old managers never answer these calls: give up after a moment and use the shell
+        const wait = p => Promise.race([p, new Promise((_, rej) => setTimeout(rej, 2500))]);
+        const pkgs = await wait(listPackages('user'));
+        const info = await wait(getPackagesInfo(pkgs));
+        apps = info.map(i => ({ uid: String(i.uid), pkg: i.packageName, label: i.appLabel || i.packageName }));
+    } catch {
+        const r = await exec('cmd package list packages -3 -U 2>/dev/null');
+        apps = r.stdout.split('\n').map(l => l.match(/package:(\S+)\s+uid:(\d+)/)).filter(Boolean)
+            .map(m => ({ uid: m[2], pkg: m[1], label: m[1] }));
+    }
+    apps.forEach(a => { labels[a.uid] = a.label; });
+    apps.sort((a, b) => a.label.localeCompare(b.label));
 }
 
 async function loadResult() {
@@ -78,11 +100,31 @@ function confirmBlockAll(domains) {
     dlg.show();
 }
 
-function render() {
+function renderPicker() {
     const list = $('inspect-list');
     list.innerHTML = '';
-    $('inspect-back').style.display = current === null ? 'none' : '';
-    $('inspect-start').style.display = current === null ? '' : 'none';
+    $('inspect-back').style.display = '';
+    $('inspect-start').style.display = 'none';
+    $('inspect-search').style.display = '';
+    $('inspect-last').textContent = getString('inspect_pick');
+    $('inspect-block-all').style.display = 'none';
+    $('inspect-title').textContent = getString('inspect_item');
+    const q = query.trim().toLowerCase();
+    apps.filter(a => !q || a.label.toLowerCase().includes(q) || a.pkg.toLowerCase().includes(q)).forEach(a => {
+        const img = document.createElement('img');
+        img.className = 'inspect-icon';
+        img.src = `ksu://icon/${a.pkg}`;
+        img.onerror = () => { img.style.display = 'none'; };
+        list.appendChild(row(a.label, a.pkg, () => start(secs, a.uid), null, img));
+    });
+}
+
+function render() {
+    if (picking) { renderPicker(); return; }
+    const list = $('inspect-list');
+    list.innerHTML = '';
+    $('inspect-back').style.display = current === null || running ? 'none' : '';
+    $('inspect-start').style.display = current === null && !running ? '' : 'none';
     $('inspect-search').style.display = data.length && current === null ? '' : 'none';
     $('inspect-last').textContent = current === null && data.length ? when() : '';
     $('inspect-block-all').style.display = 'none';
@@ -132,35 +174,46 @@ function render() {
     });
 }
 
-function setRunning(running, left = 0) {
-    $('inspect-start').style.display = running ? 'none' : '';
-    $('inspect-stop').style.display = running ? '' : 'none';
-    $('inspect-status').textContent = running ? getString('inspect_running', left) : '';
+function setRunning(on, left = 0) {
+    running = on;
+    $('inspect-stop').style.display = on ? '' : 'none';
+    $('inspect-start').style.display = !on && current === null && !picking ? '' : 'none';
+    $('inspect-status').textContent = on ? getString('inspect_running', left) : '';
 }
 
 async function poll() {
     const r = await exec(`cat ${basePath}/inspect_state 2>/dev/null; date +%s`);
     const [st, now] = r.stdout.trim().split('\n');
-    const [state, end] = (st || '').split(' ');
+    const [state, end, uid] = (st || '').split(' ');
     if (state === 'running' && +end > 0) {
+        picking = false;
         setRunning(true, Math.max(0, +end - +now));
-        timer = setTimeout(poll, 1000);
+        // live view: refresh the list every couple of seconds
+        await loadNames();
+        await loadResult();
+        if (uid) current = uid;
+        render();
+        timer = setTimeout(poll, 2000);
     } else {
         timer = null;
+        const wasRunning = running;
         setRunning(false);
         await loadResult();
         await loadNames();
-        current = null;
+        if (!wasRunning && !picking) current = null;
         render();
     }
 }
 
-async function start(secs) {
-    const r = await exec(`${SH} --inspect-app ${secs}`, { env: { WEBUI_QUIET: 'true' } });
+async function start(seconds, uid = '') {
+    const r = await exec(`${SH} --inspect-app ${seconds} ${uid}`, { env: { WEBUI_QUIET: 'true' } });
     const out = r.stdout.trim();
     if (out === 'started' || out === 'busy') {
         showPrompt(getString('inspect_hint'), true, 4000);
-        setRunning(true, secs);
+        picking = false;
+        data = [];
+        current = uid || null;
+        setRunning(true, seconds);
         clearTimeout(timer);
         timer = setTimeout(poll, 1500);
     } else {
@@ -175,9 +228,16 @@ export function openInspect() {
     $('inspect-search').value = '';
     $('inspect-search').oninput = ev => { query = ev.target.value; render(); };
     dialog.show();
-    $('inspect-back').onclick = () => { current = null; render(); };
+    picking = false;
+    $('inspect-back').onclick = () => { picking = false; current = null; render(); };
     $('inspect-stop').onclick = () => exec(`${SH} --inspect-stop`);
-    document.querySelectorAll('#inspect-start [data-secs]').forEach(b => { b.onclick = () => start(+b.dataset.secs); });
+    const chips = document.querySelectorAll('#inspect-start [data-secs]');
+    chips.forEach(b => {
+        b.classList.toggle('sel', +b.dataset.secs === secs);
+        b.onclick = () => { secs = +b.dataset.secs; chips.forEach(c => c.classList.toggle('sel', c === b)); };
+    });
+    $('inspect-all').onclick = () => start(secs);
+    $('inspect-one').onclick = async () => { await loadApps(); picking = true; query = ''; $('inspect-search').value = ''; render(); };
     dialog.addEventListener('closed', () => { clearTimeout(timer); timer = null; }, { once: true });
     poll();
 }
