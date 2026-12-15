@@ -13,6 +13,7 @@ let current = null;  // uid being shown, null = app list
 let query = '';      // search filter
 let capturedAt = 0;  // epoch of the last capture
 let running = false;
+let leftApp = false; // the user went back to the full list during a one-app capture
 let secs = 60;       // selected duration
 let picking = false; // choosing the app to capture
 let apps = [];       // installed user apps for the picker: {uid, pkg, label}
@@ -123,7 +124,7 @@ function render() {
     if (picking) { renderPicker(); return; }
     const list = $('inspect-list');
     list.innerHTML = '';
-    $('inspect-back').style.display = current === null || running ? 'none' : '';
+    $('inspect-back').style.display = current === null ? 'none' : '';
     $('inspect-start').style.display = current === null && !running ? '' : 'none';
     $('inspect-search').style.display = data.length && current === null ? '' : 'none';
     $('inspect-last').textContent = current === null && data.length ? when() : '';
@@ -148,6 +149,7 @@ function render() {
         return;
     }
     const mine = data.filter(e => e.uid === current);
+    if (!mine.length) { list.textContent = getString('inspect_none_app'); return; }
     const open = mine.filter(e => !e.blocked).map(e => e.name);
     const bAll = $('inspect-block-all');
     if (open.length > 1) {
@@ -191,7 +193,7 @@ async function poll() {
         // live view: refresh the list every couple of seconds
         await loadNames();
         await loadResult();
-        if (uid) current = uid;
+        if (uid && !leftApp) current = uid;
         render();
         timer = setTimeout(poll, 2000);
     } else {
@@ -212,6 +214,7 @@ async function start(seconds, uid = '') {
         showPrompt(getString('inspect_hint'), true, 4000);
         picking = false;
         data = [];
+        leftApp = false;
         current = uid || null;
         setRunning(true, seconds);
         clearTimeout(timer);
@@ -229,7 +232,7 @@ export function openInspect() {
     $('inspect-search').oninput = ev => { query = ev.target.value; render(); };
     dialog.show();
     picking = false;
-    $('inspect-back').onclick = () => { picking = false; current = null; render(); };
+    $('inspect-back').onclick = () => { picking = false; leftApp = true; current = null; render(); };
     $('inspect-stop').onclick = () => exec(`${SH} --inspect-stop`);
     const chips = document.querySelectorAll('#inspect-start [data-secs]');
     chips.forEach(b => {

@@ -526,7 +526,6 @@ inspect_app() {
 
 inspect_worker() {
 	_secs="$1"
-	[ -n "$2" ] && INSPECT_OWNER="-m owner --uid-owner $2"
 	: > "$rwdir/inspect.raw"
 	# pause blocking so the blocked names go out on the network too
 	[ ! -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore || reset
@@ -547,8 +546,6 @@ inspect_stop() {
 # after a reboot or crash in the middle of a capture: put the hosts file back
 inspect_recover() {
 	[ "$(cut -d' ' -f1 "$PERSISTENT_DIR/inspect_state" 2> /dev/null)" = "running" ] || return 0
-	_u=$(cut -d' ' -f3 "$PERSISTENT_DIR/inspect_state" 2> /dev/null)
-	[ -n "$_u" ] && INSPECT_OWNER="-m owner --uid-owner $_u"
 	inspect_rules -D
 	echo "done" > "$PERSISTENT_DIR/inspect_state"
 	[ -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore

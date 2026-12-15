@@ -244,4 +244,5 @@
     <string name="inspect_all">Todas las apps</string>
     <string name="inspect_one">Una app…</string>
     <string name="inspect_pick">Elige la app a capturar</string>
+    <string name="inspect_none_app">Aún no hay consultas de esta app. Úsala y mira la lista completa con la flecha atrás: algunas apps consultan a través de otro proceso.</string>
 </resources>
