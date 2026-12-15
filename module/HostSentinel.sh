@@ -482,7 +482,7 @@ inspect_summary() {
 	else
 		: > "$rwdir/inspect.blocked"
 	fi
-	awk 'NR==FNR { b[$1]=1; next }
+	awk 'FILENAME == ARGV[1] { b[$1]=1; next }
 		{ c[$1 " " $2]++ }
 		END { for (k in c) { split(k, a, " "); print a[1], c[k], ((a[2] in b) ? "B" : "A"), a[2] } }' \
 		"$rwdir/inspect.blocked" "$_raw" | sort -k1,1n -k2,2nr > "$_out.tmp" && mv -f "$_out.tmp" "$_out"
@@ -495,6 +495,7 @@ inspect_finish() {
 	inspect_rules -D
 	for _i in $(busybox pidof hs-dnslog 2> /dev/null); do kill "$_i" 2> /dev/null; done
 	inspect_summary
+	cp "$rwdir/inspect.raw" "$PERSISTENT_DIR/inspect_raw" 2> /dev/null
 	rm -f "$rwdir/inspect.raw"
 	echo "done" > "$PERSISTENT_DIR/inspect_state"
 	# restore last: it may end the script
@@ -512,7 +513,11 @@ inspect_app() {
 	_bin="$MODDIR/bin/hs-dnslog"
 	if [ "$(uname -m)" != "aarch64" ] || [ ! -f "$_bin" ]; then echo "unsupported"; return 1; fi
 	if ! command -v iptables > /dev/null 2>&1; then echo "noiptables"; return 1; fi
-	if [ "$(cut -d' ' -f1 "$PERSISTENT_DIR/inspect_state" 2> /dev/null)" = "running" ]; then echo "busy"; return 1; fi
+	if [ "$(cut -d' ' -f1 "$PERSISTENT_DIR/inspect_state" 2> /dev/null)" = "running" ]; then
+		# a worker that died leaves "running" behind: only a recent one counts
+		if [ "$(date +%s)" -lt $(( $(cut -d' ' -f2 "$PERSISTENT_DIR/inspect_state") + 10 )) ]; then echo "busy"; return 1; fi
+		inspect_recover
+	fi
 	chmod 755 "$_bin"
 	echo "running $(( $(date +%s) + _secs )) $_uid" > "$PERSISTENT_DIR/inspect_state"
 	# detached, so closing the webui does not leave the hosts file paused
@@ -566,6 +571,7 @@ diagnose() {
 		echo "hosts: $(grep -c '^0\.0\.0\.0 ' "$target_hostsfile") blocked | $(wc -c < "$target_hostsfile" | tr -d ' ') bytes | $(date -r "$target_hostsfile" '+%Y-%m-%d %H:%M')"
 		[ "$(tail -n 1 "$target_hostsfile")" = "# HostSentinel v$versionCode" ] && echo "marker: ok" || echo "marker: missing or from another version"
 	[ -s "$PERSISTENT_DIR/last_guard" ] && echo "guard: $(cat "$PERSISTENT_DIR/last_guard")"
+	echo "inspect: state=$(cat "$PERSISTENT_DIR/inspect_state" 2> /dev/null) raw=$(wc -l < "$PERSISTENT_DIR/inspect_raw" 2> /dev/null) result=$(wc -l < "$PERSISTENT_DIR/inspect_result" 2> /dev/null) nflog_rules=$(iptables -S OUTPUT 2> /dev/null | grep -c NFLOG)"
 	else
 		echo "hosts: target file missing"
 	fi

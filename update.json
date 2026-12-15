@@ -1,6 +1,6 @@
 {
-  "version": "v3.1.2",
-  "versionCode": 312,
+  "version": "v3.1.3",
+  "versionCode": 313,
   "zipUrl": "https://github.com/kherio/HostSentinel/releases/latest/download/HostSentinel.zip",
   "changelog": "https://raw.githubusercontent.com/kherio/HostSentinel/master/CHANGELOG.md"
 }

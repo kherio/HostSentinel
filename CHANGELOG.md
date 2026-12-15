@@ -4,6 +4,8 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 3.1.3 (HostSentinel)
+- inspect apps: fixed an empty result when none of the captured domains was in the blocklist; a capture that died halfway no longer leaves the button stuck on "capturing"; `--diagnose` reports the last capture
 ### 3.1.2 (HostSentinel)
 - inspect apps: the one-app capture no longer filters by uid in iptables (it could miss queries that the all-apps capture saw); everything is captured and the chosen app is selected afterwards, with a back arrow to see the rest
 ### 3.1.1 (HostSentinel)
