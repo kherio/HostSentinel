@@ -1,7 +1,7 @@
 id=HostSentinel
 name=HostSentinel
-version=v3.1.2
-versionCode=312
+version=v3.1.3
+versionCode=313
 author=kherio (based on work by xx and KOWX712)
 updateJson=https://raw.githubusercontent.com/kherio/HostSentinel/master/update.json
 description=Systemless hosts for APatch, KernelSU and Magisk 

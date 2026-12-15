@@ -187,7 +187,7 @@ async function poll() {
     const r = await exec(`cat ${basePath}/inspect_state 2>/dev/null; date +%s`);
     const [st, now] = r.stdout.trim().split('\n');
     const [state, end, uid] = (st || '').split(' ');
-    if (state === 'running' && +end > 0) {
+    if (state === 'running' && +end > 0 && +now < +end + 10) {
         picking = false;
         setRunning(true, Math.max(0, +end - +now));
         // live view: refresh the list every couple of seconds
