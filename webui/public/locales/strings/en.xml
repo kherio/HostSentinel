@@ -245,4 +245,13 @@
     <string name="inspect_one">One app…</string>
     <string name="inspect_pick">Choose the app to capture</string>
     <string name="inspect_none_app">No queries from this app yet. Use the app and check the full list with the back arrow: some apps ask through another process.</string>
+    <string name="pause_title">Pause protection</string>
+    <string name="pause_desc">Blocking is switched off and comes back by itself after the time you choose.</string>
+    <string name="pause_until">Back on at %1$s</string>
+    <string name="inspect_dns_title">Private DNS is on</string>
+    <string name="inspect_dns_msg">With Private DNS the app queries are encrypted and cannot be captured. Turn it off during the capture? It is restored afterwards.</string>
+    <string name="inspect_dns_off">Turn off meanwhile</string>
+    <string name="inspect_dns_keep">Capture anyway</string>
+    <string name="inspect_paused">Protection is paused: resume it first</string>
+    <string name="notify_title">Notifications for problems</string>
 </resources>

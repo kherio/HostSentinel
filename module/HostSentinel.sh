@@ -288,12 +288,59 @@ on_wifi() {
 }
 
 # entry point of scheduled updates, honors the wifi only setting
+# --- notifications (best effort, off with the notify_off flag) ---
+notify() {
+	[ -f "$PERSISTENT_DIR/notify_off" ] && return 0
+	cmd notification post -t "HostSentinel" "$1" "$2" > /dev/null 2>&1
+}
+
+# other enabled modules that ship their own hosts file fight with ours
+other_hosts_modules() {
+	for _f in /data/adb/modules/*/system/etc/hosts; do
+		[ -e "$_f" ] || continue
+		_d=${_f%/system/etc/hosts}
+		[ "$_d" = "$MODDIR" ] && continue
+		[ -e "$_d/disable" ] || [ -e "$_d/remove" ] && continue
+		echo "${_d##*/}"
+	done
+}
+
+check_conflicts() {
+	_list=$(other_hosts_modules | tr '\n' ' ')
+	[ -z "$_list" ] && { rm -f "$PERSISTENT_DIR/.conflict_notified"; return 0; }
+	[ "$(cat "$PERSISTENT_DIR/.conflict_notified" 2> /dev/null)" = "$_list" ] && return 0
+	echo "$_list" > "$PERSISTENT_DIR/.conflict_notified"
+	notify hs_conflict "Another module also replaces the hosts file: $_list. They can override each other."
+}
+
+# after a scheduled update: warn about repeated failures and about a discarded result
+notify_update_result() {
+	_fails=$(grep -c '^-1 -1' "$PERSISTENT_DIR/source_stats" 2> /dev/null)
+	if [ "${_fails:-0}" -gt 0 ]; then
+		_n=$(( $(cat "$PERSISTENT_DIR/fail_streak" 2> /dev/null || echo 0) + 1 ))
+		echo "$_n" > "$PERSISTENT_DIR/fail_streak"
+		[ "$_n" -eq 3 ] && notify hs_fail "$_fails source(s) failed in 3 scheduled updates in a row. Open HostSentinel > Hosts > check links."
+	else
+		rm -f "$PERSISTENT_DIR/fail_streak"
+	fi
+	if [ -s "$PERSISTENT_DIR/last_guard" ]; then
+		_g=$(cksum < "$PERSISTENT_DIR/last_guard")
+		if [ "$_g" != "$(cat "$PERSISTENT_DIR/.guard_notified" 2> /dev/null)" ]; then
+			echo "$_g" > "$PERSISTENT_DIR/.guard_notified"
+			notify hs_guard "The last update looked wrong and was discarded; your previous hosts file is still active."
+		fi
+	fi
+}
+
 cron_update() {
 	if [ -f "$PERSISTENT_DIR/wifi_only" ] && ! on_wifi; then
 		echo "[!] not on wifi, skipping scheduled update"
 		return 0
 	fi
 	locked_exec run
+	_rc=$?
+	notify_update_result
+	return $_rc
 }
 
 # --set-schedule <HH> <MM> <days> <wifi 0|1>
@@ -489,8 +536,19 @@ inspect_summary() {
 	rm -f "$rwdir/inspect.pat" "$rwdir/inspect.blocked"
 }
 
+inspect_dns_restore() {
+	[ -f "$PERSISTENT_DIR/inspect_dns" ] || return 0
+	_cur=$(cat "$PERSISTENT_DIR/inspect_dns")
+	case "$_cur" in
+		off|opportunistic|hostname) settings put global private_dns_mode "$_cur" 2> /dev/null ;;
+		*) settings delete global private_dns_mode 2> /dev/null ;;
+	esac
+	rm -f "$PERSISTENT_DIR/inspect_dns"
+}
+
 inspect_finish() {
 	trap - INT TERM
+	inspect_dns_restore
 	[ -n "$_live" ] && kill $_live 2> /dev/null
 	inspect_rules -D
 	for _i in $(busybox pidof hs-dnslog 2> /dev/null); do kill "$_i" 2> /dev/null; done
@@ -508,8 +566,11 @@ inspect_app() {
 	_secs="${1:-45}"
 	case "$_secs" in ''|*[!0-9]*) _secs=45 ;; esac
 	[ "$_secs" -gt 600 ] && _secs=600
-	_uid="$2"
+	_uid="$2"; _dns="$3"
+	[ "$_uid" = "-" ] && _uid=""
 	case "$_uid" in *[!0-9]*) echo "invalid"; return 1 ;; esac
+	# the protection is paused by the user: a capture would resume it when it ends
+	if [ -f "$PERSISTENT_DIR/HostSentinel_backup" ] && [ "$(cut -d' ' -f1 "$PERSISTENT_DIR/inspect_state" 2> /dev/null)" != "running" ]; then echo "paused"; return 1; fi
 	_bin="$MODDIR/bin/hs-dnslog"
 	if [ "$(uname -m)" != "aarch64" ] || [ ! -f "$_bin" ]; then echo "unsupported"; return 1; fi
 	if ! command -v iptables > /dev/null 2>&1; then echo "noiptables"; return 1; fi
@@ -522,9 +583,9 @@ inspect_app() {
 	echo "running $(( $(date +%s) + _secs )) $_uid" > "$PERSISTENT_DIR/inspect_state"
 	# detached, so closing the webui does not leave the hosts file paused
 	if command -v setsid > /dev/null 2>&1; then
-		setsid sh "$MODDIR/HostSentinel.sh" --inspect-worker "$_secs" $_uid > /dev/null 2>&1 &
+		setsid sh "$MODDIR/HostSentinel.sh" --inspect-worker "$_secs" "${_uid:--}" "$_dns" > /dev/null 2>&1 &
 	else
-		nohup sh "$MODDIR/HostSentinel.sh" --inspect-worker "$_secs" $_uid > /dev/null 2>&1 &
+		nohup sh "$MODDIR/HostSentinel.sh" --inspect-worker "$_secs" "${_uid:--}" "$_dns" > /dev/null 2>&1 &
 	fi
 	echo "started"
 }
@@ -532,6 +593,12 @@ inspect_app() {
 inspect_worker() {
 	_secs="$1"
 	: > "$rwdir/inspect.raw"
+	# private DNS hides the names: switch it off for the capture and put it back afterwards
+	if [ "$3" = "dnsoff" ]; then
+		_cur=$(settings get global private_dns_mode 2> /dev/null)
+		echo "$_cur" > "$PERSISTENT_DIR/inspect_dns"
+		settings put global private_dns_mode off 2> /dev/null
+	fi
 	# pause blocking so the blocked names go out on the network too
 	[ ! -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore || reset
 	inspect_rules -I
@@ -550,6 +617,7 @@ inspect_stop() {
 
 # after a reboot or crash in the middle of a capture: put the hosts file back
 inspect_recover() {
+	inspect_dns_restore
 	[ "$(cut -d' ' -f1 "$PERSISTENT_DIR/inspect_state" 2> /dev/null)" = "running" ] || return 0
 	inspect_rules -D
 	echo "done" > "$PERSISTENT_DIR/inspect_state"
@@ -571,6 +639,8 @@ diagnose() {
 		echo "hosts: $(grep -c '^0\.0\.0\.0 ' "$target_hostsfile") blocked | $(wc -c < "$target_hostsfile" | tr -d ' ') bytes | $(date -r "$target_hostsfile" '+%Y-%m-%d %H:%M')"
 		[ "$(tail -n 1 "$target_hostsfile")" = "# HostSentinel v$versionCode" ] && echo "marker: ok" || echo "marker: missing or from another version"
 	[ -s "$PERSISTENT_DIR/last_guard" ] && echo "guard: $(cat "$PERSISTENT_DIR/last_guard")"
+	[ -n "$(other_hosts_modules)" ] && echo "other modules with a hosts file: $(other_hosts_modules | tr '\n' ' ')"
+	[ -f "$PERSISTENT_DIR/pause_until" ] && echo "paused until: $(cat "$PERSISTENT_DIR/pause_until")"
 	echo "inspect: state=$(cat "$PERSISTENT_DIR/inspect_state" 2> /dev/null) raw=$(wc -l < "$PERSISTENT_DIR/inspect_raw" 2> /dev/null) result=$(wc -l < "$PERSISTENT_DIR/inspect_result" 2> /dev/null) nflog_rules=$(iptables -S OUTPUT 2> /dev/null | grep -c NFLOG)"
 	else
 		echo "hosts: target file missing"
@@ -922,15 +992,55 @@ locked_exec() {
 }
 
 # --pause: reset hosts but keep a backup, --resume puts it back
+# --pause [minutes]: with minutes, the protection comes back by itself
 pause_protection() {
 	if [ -f "$PERSISTENT_DIR/HostSentinel_backup" ]; then
 		echo "[*] already paused"
 		return 0
 	fi
+	_mins="$1"
+	case "$_mins" in *[!0-9]*) _mins="" ;; esac
+	[ -n "$_mins" ] && [ "$_mins" -gt 720 ] && _mins=720
 	quick_reset_restore
+	rm -f "$PERSISTENT_DIR/pause_until"
+	if [ -n "$_mins" ] && [ "$_mins" -gt 0 ]; then
+		_end=$(( $(date +%s) + _mins * 60 ))
+		echo "$_end" > "$PERSISTENT_DIR/pause_until"
+		pause_arm "$_end"
+		echo "[+] paused for $_mins min"
+	fi
+}
+
+pause_arm() {
+	if command -v setsid > /dev/null 2>&1; then
+		setsid sh "$MODDIR/HostSentinel.sh" --pause-worker "$1" > /dev/null 2>&1 &
+	else
+		nohup sh "$MODDIR/HostSentinel.sh" --pause-worker "$1" > /dev/null 2>&1 &
+	fi
+}
+
+# waits for the end of a timed pause and resumes, unless it was resumed or re-paused meanwhile
+pause_worker() {
+	_end="$1"
+	_left=$(( _end - $(date +%s) ))
+	[ "$_left" -gt 0 ] && sleep "$_left"
+	[ "$(cat "$PERSISTENT_DIR/pause_until" 2> /dev/null)" = "$_end" ] || return 0
+	sh "$MODDIR/HostSentinel.sh" --resume > /dev/null 2>&1
+}
+
+# after a reboot: resume what expired, wait for the rest
+pause_recover() {
+	[ -f "$PERSISTENT_DIR/pause_until" ] || return 0
+	_end=$(cat "$PERSISTENT_DIR/pause_until")
+	if [ "$(date +%s)" -ge "$_end" ]; then
+		sh "$MODDIR/HostSentinel.sh" --resume > /dev/null 2>&1
+	else
+		pause_arm "$_end"
+	fi
 }
 
 resume_protection() {
+	rm -f "$PERSISTENT_DIR/pause_until"
 	if [ -f "$PERSISTENT_DIR/HostSentinel_backup" ]; then
 		# restores the backup (or updates if the backup is blank)
 		quick_reset_restore
@@ -1380,7 +1490,10 @@ case "$1" in
 	--stop-tcpdump) stop_tcpdump; exit ;;
 	--query) hosts_query "$@"; exit ;;
 	--force-update) locked_exec run; exit $? ;;
-	--pause) locked_exec pause_protection; exit $? ;;
+	--pause) locked_exec pause_protection "$2"; exit $? ;;
+	--pause-worker) pause_worker "$2"; exit ;;
+	--pause-recover) pause_recover; exit ;;
+	--check-conflicts) check_conflicts; exit ;;
 	--resume) locked_exec resume_protection; exit $? ;;
 	--force-reset) reset; exit ;;
 	--custom-cron) custom_cron "$@"; exit ;;

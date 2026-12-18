@@ -483,6 +483,17 @@ function openDiagnostics() {
 }
 
 /** Pure black theme switch, remembered in localStorage and applied at startup by index.js */
+async function setupNotify() {
+    const toggle = document.getElementById('notify-toggle');
+    const row = document.getElementById('notify-container');
+    if (!toggle || !row) return;
+    const flag = `${basePath}/notify_off`;
+    try { toggle.selected = (await exec(`[ -f ${flag} ] && echo off || echo on`)).stdout.trim() === 'on'; } catch { toggle.selected = true; }
+    const apply = () => exec(toggle.selected ? `rm -f ${flag}` : `touch ${flag}`);
+    toggle.addEventListener('change', apply);
+    row.addEventListener('click', e => { if (e.target !== toggle && !toggle.contains(e.target)) { toggle.selected = !toggle.selected; apply(); } });
+}
+
 function setupAmoled() {
     const toggle = document.getElementById('amoled-toggle');
     const row = document.getElementById('amoled-container');
@@ -594,6 +605,7 @@ function controlPanelEventlistener(event) {
 // Lifecycle: Initial mount to DOM
 export function mount() {
     setupAmoled();
+    setupNotify();
     controlPanelEventlistener();
     setupDocsMenu();
 }
