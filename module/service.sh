@@ -208,3 +208,6 @@ fi
 # EOF
 # a capture of app DNS queries that was cut short (reboot) must not leave blocking paused
 ( sleep 15; sh $MODDIR/HostSentinel.sh --inspect-recover ) &
+# a timed pause survives a reboot; warn about other modules that also replace the hosts file
+( sleep 25; sh $MODDIR/HostSentinel.sh --pause-recover ) &
+( sleep 90; sh $MODDIR/HostSentinel.sh --check-conflicts ) &

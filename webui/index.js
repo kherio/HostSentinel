@@ -237,7 +237,7 @@ document.querySelectorAll('md-dialog').forEach(dialog => {
 // cancel/close buttons of the simple dialogs that have no handler of their own
 document.addEventListener('click', (e) => {
     const btn = e.target.closest?.('.close-btn');
-    const dialog = btn?.closest('#add-hosts-dialog, #catalog-dialog, #schedule-dialog, #dead-dialog, #diagnose-dialog, #inspect-dialog, #inspect-confirm');
+    const dialog = btn?.closest('#add-hosts-dialog, #catalog-dialog, #schedule-dialog, #dead-dialog, #diagnose-dialog, #inspect-dialog, #inspect-confirm, #pause-dialog, #inspect-dns-dialog');
     if (dialog) dialog.close();
 });
 

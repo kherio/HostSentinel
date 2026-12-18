@@ -207,8 +207,26 @@ async function poll() {
     }
 }
 
+// private DNS hides the names: offer to switch it off for the capture (the script restores it)
+async function askDns() {
+    let mode;
+    try { mode = (await exec('settings get global private_dns_mode 2>/dev/null')).stdout.trim(); } catch { mode = ''; }
+    if (mode === 'off') return 'keep';
+    return new Promise(resolve => {
+        const dlg = $('inspect-dns-dialog');
+        let done = false;
+        const finish = v => { if (done) return; done = true; dlg.close(); resolve(v); };
+        $('inspect-dns-off').onclick = () => finish('dnsoff');
+        $('inspect-dns-keep').onclick = () => finish('keep');
+        dlg.addEventListener('closed', () => finish('cancel'), { once: true });
+        dlg.show();
+    });
+}
+
 async function start(seconds, uid = '') {
-    const r = await exec(`${SH} --inspect-app ${seconds} ${uid}`, { env: { WEBUI_QUIET: 'true' } });
+    const dns = await askDns();
+    if (dns === 'cancel') return;
+    const r = await exec(`${SH} --inspect-app ${seconds} ${uid || '-'} ${dns === 'dnsoff' ? 'dnsoff' : ''}`, { env: { WEBUI_QUIET: 'true' } });
     const out = r.stdout.trim();
     if (out === 'started' || out === 'busy') {
         showPrompt(getString('inspect_hint'), true, 4000);
@@ -220,7 +238,7 @@ async function start(seconds, uid = '') {
         clearTimeout(timer);
         timer = setTimeout(poll, 1500);
     } else {
-        showPrompt(getString(out === 'unsupported' ? 'inspect_unsupported' : 'inspect_failed'), false);
+        showPrompt(getString(out === 'unsupported' ? 'inspect_unsupported' : out === 'paused' ? 'inspect_paused' : 'inspect_failed'), false);
     }
 }
 

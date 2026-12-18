@@ -4,6 +4,10 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 3.2.0 (HostSentinel)
+- timed pause: Pause on Home asks for 5 min, 15 min, 1 h or until you resume; the protection comes back by itself (also after a reboot) and Home shows when. `--pause [minutes]`
+- inspect apps: if Private DNS is on (it hides the queries), it offers to turn it off during the capture and restores it afterwards; refuses to start while the protection is paused
+- notifications (switch in More): 3 scheduled updates in a row with failed sources, an update discarded by the safety net, and other enabled modules that also replace the hosts file. `--check-conflicts`, diagnose lists them
 ### 3.1.3 (HostSentinel)
 - inspect apps: fixed an empty result when none of the captured domains was in the blocklist; a capture that died halfway no longer leaves the button stuck on "capturing"; `--diagnose` reports the last capture
 ### 3.1.2 (HostSentinel)

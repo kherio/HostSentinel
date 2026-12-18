@@ -14,6 +14,17 @@ let clickCount = 0, clickTimeout = 0;
  * If the file is not found, it attempts to set up the link and retries.
  * @returns {Promise<void>}
  */
+/** "Back on at HH:MM" under the buttons while a timed pause runs */
+async function updatePauseNote() {
+    const note = document.getElementById('pause-note');
+    let end = 0;
+    if (currentState === 'paused') {
+        try { end = parseInt(await fetchText('link/PERSISTENT_DIR/pause_until', '', false)) || 0; } catch { end = 0; }
+    }
+    note.hidden = !end;
+    if (end) note.textContent = getString('pause_until', new Date(end * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+}
+
 function updateStatus() {
     const read = (file) => fetchText("link/MODDIR/" + file, `${moduleDirectory}/${file}`);
     const pick = (data, key) => data.match(new RegExp(`${key}=(.*)`))[1];
@@ -23,6 +34,7 @@ function updateStatus() {
     read('module.prop').then(data => {
         const desc = pick(data, 'description').replace('status: ', '');
         renderStatus(desc);
+        updatePauseNote();
         set('status-text', desc);
         set('version-text', pick(data, 'version'));
         try { localStorage.setItem('hs_status', desc); } catch { /* storage is optional */ }
@@ -244,11 +256,19 @@ function setupQuickActions() {
         try { await runInDialog(getString('run_updating_hosts'), ['--force-update']); } finally { box.classList.remove('busy'); }
         refresh();
     };
+    const pauseDialog = document.getElementById('pause-dialog');
     document.getElementById('quick-toggle').onclick = async () => {
-        const resuming = currentState === 'paused';
-        await runInDialog(getString(resuming ? 'run_resuming' : 'run_pausing'), [resuming ? '--resume' : '--pause']);
+        if (currentState !== 'paused') { pauseDialog.show(); return; }
+        await runInDialog(getString('run_resuming'), ['--resume']);
         refresh();
     };
+    pauseDialog.querySelectorAll('[data-min]').forEach(b => {
+        b.onclick = async () => {
+            pauseDialog.close();
+            await runInDialog(getString('run_pausing'), b.dataset.min ? ['--pause', b.dataset.min] : ['--pause']);
+            refresh();
+        };
+    });
 }
 
 /**

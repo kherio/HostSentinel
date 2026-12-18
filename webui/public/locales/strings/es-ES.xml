@@ -245,4 +245,13 @@
     <string name="inspect_one">Una app…</string>
     <string name="inspect_pick">Elige la app a capturar</string>
     <string name="inspect_none_app">Aún no hay consultas de esta app. Úsala y mira la lista completa con la flecha atrás: algunas apps consultan a través de otro proceso.</string>
+    <string name="pause_title">Pausar protección</string>
+    <string name="pause_desc">El bloqueo se desactiva y vuelve solo pasado el tiempo que elijas.</string>
+    <string name="pause_until">Vuelve a activarse a las %1$s</string>
+    <string name="inspect_dns_title">El DNS privado está activado</string>
+    <string name="inspect_dns_msg">Con DNS privado las consultas de las apps van cifradas y no se pueden capturar. ¿Lo desactivo durante la captura? Se restaura después.</string>
+    <string name="inspect_dns_off">Desactivar mientras</string>
+    <string name="inspect_dns_keep">Capturar igualmente</string>
+    <string name="inspect_paused">La protección está en pausa: reanúdala primero</string>
+    <string name="notify_title">Avisos de problemas</string>
 </resources>
