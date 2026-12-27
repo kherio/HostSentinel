@@ -555,7 +555,9 @@ inspect_finish() {
 	inspect_summary
 	cp "$rwdir/inspect.raw" "$PERSISTENT_DIR/inspect_raw" 2> /dev/null
 	rm -f "$rwdir/inspect.raw"
-	echo "done" > "$PERSISTENT_DIR/inspect_state"
+	_u=$(cut -d' ' -f3 "$PERSISTENT_DIR/inspect_state" 2> /dev/null)
+	echo "done 0 $_u" > "$PERSISTENT_DIR/inspect_state"
+	notify hs_inspect "Capture finished: $(wc -l < "$PERSISTENT_DIR/inspect_result" 2> /dev/null) domains recorded. Open HostSentinel > Inspect apps to review them."
 	# restore last: it may end the script
 	[ -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore
 	exit 0

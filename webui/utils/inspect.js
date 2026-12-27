@@ -13,6 +13,7 @@ let current = null;  // uid being shown, null = app list
 let query = '';      // search filter
 let capturedAt = 0;  // epoch of the last capture
 let running = false;
+let showStart = false; // the capture controls are hidden while there is a result to read
 let leftApp = false; // the user went back to the full list during a one-app capture
 let secs = 60;       // selected duration
 let picking = false; // choosing the app to capture
@@ -125,7 +126,8 @@ function render() {
     const list = $('inspect-list');
     list.innerHTML = '';
     $('inspect-back').style.display = current === null ? 'none' : '';
-    $('inspect-start').style.display = current === null && !running ? '' : 'none';
+    $('inspect-start').style.display = current === null && !running && (showStart || !data.length) ? '' : 'none';
+    $('inspect-new').style.display = current === null && !running && data.length && !showStart && !picking ? '' : 'none';
     $('inspect-search').style.display = data.length && current === null ? '' : 'none';
     $('inspect-last').textContent = current === null && data.length ? when() : '';
     $('inspect-block-all').style.display = 'none';
@@ -179,7 +181,8 @@ function render() {
 function setRunning(on, left = 0) {
     running = on;
     $('inspect-stop').style.display = on ? '' : 'none';
-    $('inspect-start').style.display = !on && current === null && !picking ? '' : 'none';
+    $('inspect-start').style.display = !on && current === null && !picking && (showStart || !data.length) ? '' : 'none';
+    $('inspect-new').style.display = 'none';
     $('inspect-status').textContent = on ? getString('inspect_running', left) : '';
 }
 
@@ -202,7 +205,7 @@ async function poll() {
         setRunning(false);
         await loadResult();
         await loadNames();
-        if (!wasRunning && !picking) current = null;
+        if (!wasRunning && !picking) current = uid && data.some(e => e.uid === uid) ? uid : null;
         render();
     }
 }
@@ -233,6 +236,7 @@ async function start(seconds, uid = '') {
         picking = false;
         data = [];
         leftApp = false;
+        showStart = false;
         current = uid || null;
         setRunning(true, seconds);
         clearTimeout(timer);
@@ -250,6 +254,8 @@ export function openInspect() {
     $('inspect-search').oninput = ev => { query = ev.target.value; render(); };
     dialog.show();
     picking = false;
+    showStart = false;
+    $('inspect-new').onclick = () => { showStart = true; render(); };
     $('inspect-back').onclick = () => { picking = false; leftApp = true; current = null; render(); };
     $('inspect-stop').onclick = () => exec(`${SH} --inspect-stop`);
     const chips = document.querySelectorAll('#inspect-start [data-secs]');

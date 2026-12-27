@@ -4,6 +4,8 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 3.2.1 (HostSentinel)
+- inspect apps: coming back after using the inspected app now shows its domains right away (the app is remembered); the capture controls fold away behind "Capture again" while there is a result to read; a notification says when a capture is finished
 ### 3.2.0 (HostSentinel)
 - timed pause: Pause on Home asks for 5 min, 15 min, 1 h or until you resume; the protection comes back by itself (also after a reboot) and Home shows when. `--pause [minutes]`
 - inspect apps: if Private DNS is on (it hides the queries), it offers to turn it off during the capture and restores it afterwards; refuses to start while the protection is paused

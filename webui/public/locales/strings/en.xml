@@ -254,4 +254,5 @@
     <string name="inspect_dns_keep">Capture anyway</string>
     <string name="inspect_paused">Protection is paused: resume it first</string>
     <string name="notify_title">Notifications for problems</string>
+    <string name="inspect_new">Capture again</string>
 </resources>
