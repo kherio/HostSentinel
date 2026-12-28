@@ -254,5 +254,5 @@
     <string name="inspect_dns_keep">Capturar igualmente</string>
     <string name="inspect_paused">La protección está en pausa: reanúdala primero</string>
     <string name="notify_title">Avisos de problemas</string>
-    <string name="inspect_new">Nueva captura</string>
+    <string name="inspect_new">Inspeccionar otra app</string>
 </resources>
