@@ -23,12 +23,14 @@ Security and reliability
 Updates
 - Built-in update detector and updater (WebUI banner, `--check-update`, `--update`), sha256 verified, only from this repo's releases
 - Canary builds from the repo's rolling `canary` pre-release
+- Update safety net: a new hosts file that lost more than half of its entries (same sources) or is empty is discarded and the working one is kept; the written file is verified and rolled back if incomplete (reason shown in `--diagnose`)
 - Faster hosts updates: sources are downloaded in parallel, with conditional requests (If-Modified-Since, ETag, gzip) and a local cache; an unreachable source falls back to its cached copy and nothing is rebuilt when no list changed
 
 WebUI
-- Home: state-colored status card (pure black theme for OLED in More) with counters, last update, Update now / Pause / Resume, auto-update switch with the next scheduled run
+- Home: state-colored status card (pure black theme for OLED in More) with counters, last update, Update now / Pause (5 min, 15 min, 1 h or until resumed; it comes back by itself, also after a reboot) / Resume, auto-update switch with the next scheduled run
 - Home search: Allow a blocked domain with one tap, or Block a domain that is not in the list
-- Inspect apps (More): records for 30-120 s the DNS queries of every app and shows, per app, which domains it asks for and whether each is blocked or allowed; tap the badge to flip it. Needs arm64, iptables with NFLOG and Private DNS off
+- Inspect apps (More): pick an app and it opens by itself while its DNS queries are recorded (5 min); come back to HostSentinel and see which domains it asks for and whether each is blocked or allowed, with a search box and "block all"; tap the badge to flip it. Offers to turn Private DNS off during the capture and restores it. Needs arm64 and iptables with NFLOG
+- Notifications (switch in More): scheduled updates failing several times in a row, an update discarded by the safety net, other modules that also replace the hosts file, and finished captures
 - Hosts: search, per-list Add buttons (blocklists, allowlists, custom rules), link checker for dead sources, foldable lists, a switch per source and custom rule, domain count per source (failed sources are flagged) and a row menu (edit, enable/disable, copy, delete)
 
 Command line
