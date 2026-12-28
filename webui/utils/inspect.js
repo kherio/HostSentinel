@@ -7,12 +7,14 @@ import { allowDomains } from './allow.js';
 
 const SH = `sh ${moduleDirectory}/HostSentinel.sh`;
 let timer = null;
+let dataOn = [];     // capture with the blocking active (to compare)
 let data = [];       // {uid, count, blocked, name}
 let names = {};      // uid -> label
 let current = null;  // uid being shown, null = app list
 let query = '';      // search filter
 let capturedAt = 0;  // epoch of the last capture
 let running = false;
+let shownCmp = false; // the comparison of a finished capture is offered once
 let leftApp = false; // the user went back to the full list during a one-app capture
 let secs = 60;       // selected duration
 let picking = false; // choosing the app to capture
@@ -20,6 +22,70 @@ let apps = [];       // installed user apps for the picker: {uid, pkg, label}
 const labels = {};   // uid -> app label
 
 const $ = id => document.getElementById(id);
+
+const FUNCTIONAL = /(^|[.-])(api|auth|login|account|accounts|sso|token|cdn|static|config|update|push|fcm|firebase|play|gstatic|googleapis|img|images|media|app|www|m)([.-]|\d|$)/;
+const TRACKER = /(ads?|adservice|adsystem|doubleclick|track|analytics|metrics|telemetry|pixel|beacon|crash|stats?|appsflyer|adjust|branch|moat|taboola|outbrain)/;
+
+// blocked domains of an app ordered by how likely they are to be needed
+function suspects(uid) {
+    const tokens = (firstPkg(uid) || '').split('.').filter(t => t.length >= 4 && !['android', 'google', 'mobile', 'free'].includes(t));
+    return data.filter(e => e.uid === uid && e.blocked).map(e => {
+        let score = Math.min(2, Math.log10(e.count + 1)), why = '';
+        if (tokens.some(t => e.name.includes(t))) { score += 5; why = 'assist_why_name'; }
+        if (FUNCTIONAL.test(e.name)) { score += 3; why ||= 'assist_why_func'; }
+        if (TRACKER.test(e.name)) { score -= 4; why = 'assist_why_track'; }
+        return { ...e, score, why };
+    }).sort((a, b) => b.score - a.score).slice(0, 6);
+}
+
+function compareText(uid) {
+    const a = data.filter(e => e.uid === uid), b = dataOn.filter(e => e.uid === uid);
+    if (!b.length) return '';
+    const q1 = a.reduce((n, e) => n + e.count, 0), q2 = b.reduce((n, e) => n + e.count, 0);
+    const names = new Set(a.map(e => e.name));
+    const extra = b.filter(e => !names.has(e.name)).length;
+    let t = getString('assist_cmp', a.length, q1, b.length, q2, extra);
+    t += ' ' + getString(q2 < q1 * 0.5 ? 'assist_cmp_low' : 'assist_cmp_ok');
+    return t;
+}
+
+function launch(uid) {
+    const pkg = firstPkg(uid);
+    if (pkg) exec(`monkey -p ${shQuote(pkg)} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1`);
+}
+
+function openAssist() {
+    const uid = current;
+    if (uid === null) return;
+    const dlg = $('assist-dialog');
+    const box = $('assist-list');
+    box.innerHTML = '';
+    const sus = suspects(uid);
+    $('assist-cmp').textContent = compareText(uid);
+    $('assist-msg').textContent = getString(sus.length ? 'assist_msg' : 'assist_none');
+    sus.forEach((e, i) => {
+        const l = document.createElement('label');
+        l.className = 'assist-item';
+        const c = document.createElement('input');
+        c.type = 'checkbox';
+        c.checked = i < 3 && e.score >= 3;
+        c.value = e.name;
+        const t = document.createElement('span');
+        t.textContent = e.name + (e.why ? ' · ' + getString(e.why) : '');
+        l.append(c, t);
+        box.appendChild(l);
+    });
+    const picked = () => [...box.querySelectorAll('input:checked')].map(c => c.value);
+    $('assist-allow').style.display = sus.length ? '' : 'none';
+    $('assist-allow').onclick = async () => {
+        const ds = picked();
+        if (!ds.length) return;
+        dlg.close();
+        if (await allowDomains(ds, 60)) { data.forEach(x => { if (ds.includes(x.name)) x.blocked = false; }); render(); launch(uid); }
+    };
+    $('assist-compare').onclick = () => { dlg.close(); start(300, uid, firstPkg(uid), true); };
+    dlg.show();
+}
 
 async function loadNames() {
     names = {};
@@ -67,6 +133,9 @@ async function loadResult() {
     const t = await exec(`stat -c %Y ${basePath}/inspect_result 2>/dev/null`);
     capturedAt = parseInt(t.stdout.trim()) || 0;
     if (capturedAt < 1e9) capturedAt = 0;
+    const o = await exec(`cat ${basePath}/inspect_result_on 2>/dev/null; true`);
+    dataOn = o.stdout.split('\n').map(l => l.trim().split(' ')).filter(a => a.length >= 4)
+        .map(([uid, count, , ...n]) => ({ uid, count: +count, name: n.join(' ') }));
     data = r.stdout.split('\n').map(l => l.trim().split(' ')).filter(a => a.length >= 4)
         .map(([uid, count, kind, ...n]) => ({ uid, count: +count, blocked: kind === 'B', name: n.join(' ') }));
 }
@@ -152,6 +221,12 @@ function render() {
     }
     const mine = data.filter(e => e.uid === current);
     if (!mine.length) { list.textContent = getString('inspect_none_app'); return; }
+    const help = document.createElement('div');
+    const hb = document.createElement('md-text-button');
+    hb.textContent = getString('assist_btn');
+    hb.onclick = () => openAssist();
+    help.appendChild(hb);
+    list.appendChild(help);
     const open = mine.filter(e => !e.blocked).map(e => e.name);
     const bAll = $('inspect-block-all');
     if (open.length > 1) {
@@ -189,7 +264,7 @@ function setRunning(on, left = 0) {
 async function poll() {
     const r = await exec(`cat ${basePath}/inspect_state 2>/dev/null; date +%s`);
     const [st, now] = r.stdout.trim().split('\n');
-    const [state, end, uid] = (st || '').split(' ');
+    const [state, end, uid, mode] = (st || '').split(' ');
     if (state === 'running' && +end > 0 && +now < +end + 10) {
         picking = false;
         setRunning(true, Math.max(0, +end - +now));
@@ -206,6 +281,7 @@ async function poll() {
         await loadResult();
         await loadNames();
         if (!wasRunning && !picking) current = uid && data.some(e => e.uid === uid) ? uid : null;
+        if (!picking && state === 'done' && mode === 'keep' && uid && !shownCmp) { shownCmp = true; current = uid; render(); openAssist(); return; }
         if (!data.length && !wasRunning && !picking) { await loadApps(); picking = true; query = ''; $('inspect-search').value = ''; }
         render();
     }
@@ -227,17 +303,18 @@ async function askDns() {
     });
 }
 
-async function start(seconds, uid = '', pkg = '') {
+async function start(seconds, uid = '', pkg = '', keep = false) {
     const dns = await askDns();
     if (dns === 'cancel') return;
-    const r = await exec(`${SH} --inspect-app ${seconds} ${uid || '-'} ${dns === 'dnsoff' ? 'dnsoff' : ''}`, { env: { WEBUI_QUIET: 'true' } });
+    const r = await exec(`${SH} --inspect-app ${seconds} ${uid || '-'} ${dns === 'dnsoff' ? 'dnsoff' : '-'} ${keep ? 'keep' : ''}`, { env: { WEBUI_QUIET: 'true' } });
     const out = r.stdout.trim();
     if (out === 'started' || out === 'busy') {
         showPrompt(getString('inspect_hint'), true, 4000);
         // open the app so the capture follows what it does; coming back shows its domains
         if (pkg && out === 'started') exec(`monkey -p ${shQuote(pkg)} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1`);
         picking = false;
-        data = [];
+        shownCmp = false;
+        if (!keep) data = [];
         leftApp = false;
         current = uid || null;
         setRunning(true, seconds);

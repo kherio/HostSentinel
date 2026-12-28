@@ -255,4 +255,15 @@
     <string name="inspect_paused">Protection is paused: resume it first</string>
     <string name="notify_title">Notifications for problems</string>
     <string name="inspect_new">Inspect another app</string>
+    <string name="assist_btn">Something not working?</string>
+    <string name="assist_msg">These blocked domains look the most likely to be needed by this app. Allow them for 1 hour and the app opens to test; if it works, allow them for good from the list.</string>
+    <string name="assist_none">No blocked domain of this app looks suspicious. Compare with blocking to see how the app behaves.</string>
+    <string name="assist_allow">Allow 1 h and open</string>
+    <string name="assist_compare">Compare with blocking</string>
+    <string name="assist_why_name">same name as the app</string>
+    <string name="assist_why_func">looks functional</string>
+    <string name="assist_why_track">looks like a tracker</string>
+    <string name="assist_cmp">Without blocking: %1$s domains, %2$s queries. With blocking: %3$s domains, %4$s queries. %5$s domains appear only with blocking.</string>
+    <string name="assist_cmp_low">Much less activity with blocking: the app may be failing.</string>
+    <string name="assist_cmp_ok">Similar activity: blocking probably does not break it.</string>
 </resources>

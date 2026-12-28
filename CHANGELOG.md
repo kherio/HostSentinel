@@ -4,6 +4,9 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 3.4.0 (HostSentinel)
+- inspect apps: "Something not working?" on an app lists its blocked domains most likely to be needed (same name as the app, functional names, tracker-looking ones last); allow them for 1 hour and the app opens to test
+- inspect apps: "Compare with blocking" records the app again with the protection on and compares domains and queries with the capture without blocking, warning when activity drops a lot. `--inspect-app <secs> <uid|-> <dnsoff|-> [keep]`
 ### 3.3.0 (HostSentinel)
 - inspect apps simplified: pick an app and it opens by itself while its DNS requests are recorded (5 min); come back to HostSentinel and its domains are shown right away. No duration or mode choices any more
 ### 3.2.1 (HostSentinel)

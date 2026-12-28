@@ -521,7 +521,7 @@ inspect_rules() {
 
 # raw "<uid> <name> <qtype>" -> "<uid> <count> <B|A> <name>", B = the name is in the blocklist
 inspect_summary() {
-	_raw="$rwdir/inspect.raw"; _out="$PERSISTENT_DIR/inspect_result"
+	_raw="$rwdir/inspect.raw"; _out="${INSPECT_OUT:-$PERSISTENT_DIR/inspect_result}"
 	[ -s "$_raw" ] || { : > "$_out"; return 0; }
 	awk '{print "0.0.0.0 " $2}' "$_raw" | sort -u > "$rwdir/inspect.pat"
 	if [ -f "$PERSISTENT_DIR/HostSentinel_backup" ]; then
@@ -553,13 +553,13 @@ inspect_finish() {
 	inspect_rules -D
 	for _i in $(busybox pidof hs-dnslog 2> /dev/null); do kill "$_i" 2> /dev/null; done
 	inspect_summary
-	cp "$rwdir/inspect.raw" "$PERSISTENT_DIR/inspect_raw" 2> /dev/null
+	cp "$rwdir/inspect.raw" "$PERSISTENT_DIR/inspect_raw${_keep:+_on}" 2> /dev/null
 	rm -f "$rwdir/inspect.raw"
 	_u=$(cut -d' ' -f3 "$PERSISTENT_DIR/inspect_state" 2> /dev/null)
-	echo "done 0 $_u" > "$PERSISTENT_DIR/inspect_state"
-	notify hs_inspect "Capture finished: $(wc -l < "$PERSISTENT_DIR/inspect_result" 2> /dev/null) domains recorded. Open HostSentinel > Inspect apps to review them."
-	# restore last: it may end the script
-	[ -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore
+	echo "done 0 $_u${_keep:+ keep}" > "$PERSISTENT_DIR/inspect_state"
+	notify hs_inspect "Capture finished: $(wc -l < "${INSPECT_OUT:-$PERSISTENT_DIR/inspect_result}" 2> /dev/null) domains recorded. Open HostSentinel > Inspect apps to review them."
+	# restore last: it may end the script (a capture with blocking on never paused it)
+	[ -z "$_keep" ] && [ -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore
 	exit 0
 }
 
@@ -568,7 +568,7 @@ inspect_app() {
 	_secs="${1:-45}"
 	case "$_secs" in ''|*[!0-9]*) _secs=45 ;; esac
 	[ "$_secs" -gt 600 ] && _secs=600
-	_uid="$2"; _dns="$3"
+	_uid="$2"; _dns="$3"; _keep="$4"
 	[ "$_uid" = "-" ] && _uid=""
 	case "$_uid" in *[!0-9]*) echo "invalid"; return 1 ;; esac
 	# the protection is paused by the user: a capture would resume it when it ends
@@ -582,18 +582,21 @@ inspect_app() {
 		inspect_recover
 	fi
 	chmod 755 "$_bin"
-	echo "running $(( $(date +%s) + _secs )) $_uid" > "$PERSISTENT_DIR/inspect_state"
+	echo "running $(( $(date +%s) + _secs )) $_uid${_keep:+ keep}" > "$PERSISTENT_DIR/inspect_state"
 	# detached, so closing the webui does not leave the hosts file paused
 	if command -v setsid > /dev/null 2>&1; then
-		setsid sh "$MODDIR/HostSentinel.sh" --inspect-worker "$_secs" "${_uid:--}" "$_dns" > /dev/null 2>&1 &
+		setsid sh "$MODDIR/HostSentinel.sh" --inspect-worker "$_secs" "${_uid:--}" "${_dns:--}" "$_keep" > /dev/null 2>&1 &
 	else
-		nohup sh "$MODDIR/HostSentinel.sh" --inspect-worker "$_secs" "${_uid:--}" "$_dns" > /dev/null 2>&1 &
+		nohup sh "$MODDIR/HostSentinel.sh" --inspect-worker "$_secs" "${_uid:--}" "${_dns:--}" "$_keep" > /dev/null 2>&1 &
 	fi
 	echo "started"
 }
 
 inspect_worker() {
 	_secs="$1"
+	# "keep": capture with the blocking active, to compare with the capture without it
+	_keep=""
+	if [ "$4" = "keep" ]; then _keep=1; INSPECT_OUT="$PERSISTENT_DIR/inspect_result_on"; fi
 	: > "$rwdir/inspect.raw"
 	# private DNS hides the names: switch it off for the capture and put it back afterwards
 	if [ "$3" = "dnsoff" ]; then
@@ -602,7 +605,7 @@ inspect_worker() {
 		settings put global private_dns_mode off 2> /dev/null
 	fi
 	# pause blocking so the blocked names go out on the network too
-	[ ! -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore || reset
+	if [ -z "$_keep" ]; then [ ! -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore || reset; fi
 	inspect_rules -I
 	trap inspect_finish INT TERM
 	# the list is refreshed while the capture runs, the webui shows it live
