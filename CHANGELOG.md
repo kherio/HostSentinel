@@ -4,6 +4,8 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 3.3.0 (HostSentinel)
+- inspect apps simplified: pick an app and it opens by itself while its DNS requests are recorded (5 min); come back to HostSentinel and its domains are shown right away. No duration or mode choices any more
 ### 3.2.1 (HostSentinel)
 - inspect apps: coming back after using the inspected app now shows its domains right away (the app is remembered); the capture controls fold away behind "Capture again" while there is a result to read; a notification says when a capture is finished
 ### 3.2.0 (HostSentinel)
