@@ -255,4 +255,15 @@
     <string name="inspect_paused">La protección está en pausa: reanúdala primero</string>
     <string name="notify_title">Avisos de problemas</string>
     <string name="inspect_new">Inspeccionar otra app</string>
+    <string name="assist_btn">¿Algo no funciona?</string>
+    <string name="assist_msg">Estos dominios bloqueados son los más probables de que la app los necesite. Permítelos 1 hora y se abre la app para probar; si funciona, permítelos para siempre desde la lista.</string>
+    <string name="assist_none">Ningún dominio bloqueado de esta app parece sospechoso. Compara con bloqueo para ver cómo se comporta.</string>
+    <string name="assist_allow">Permitir 1 h y abrir</string>
+    <string name="assist_compare">Comparar con bloqueo</string>
+    <string name="assist_why_name">mismo nombre que la app</string>
+    <string name="assist_why_func">parece funcional</string>
+    <string name="assist_why_track">parece un rastreador</string>
+    <string name="assist_cmp">Sin bloqueo: %1$s dominios, %2$s consultas. Con bloqueo: %3$s dominios, %4$s consultas. %5$s dominios aparecen solo con bloqueo.</string>
+    <string name="assist_cmp_low">Mucha menos actividad con bloqueo: la app puede estar fallando.</string>
+    <string name="assist_cmp_ok">Actividad parecida: el bloqueo probablemente no la rompe.</string>
 </resources>

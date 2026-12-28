@@ -244,6 +244,20 @@
             </div>
         </md-dialog>
 
+        <md-dialog id="assist-dialog" class="input-dialog">
+            <div slot="headline" data-i18n="assist_btn"></div>
+            <div slot="content">
+                <div id="assist-msg"></div>
+                <div id="assist-list"></div>
+                <div id="assist-cmp"></div>
+            </div>
+            <div slot="actions">
+                <md-text-button class="close-btn" data-i18n="global_cancel">Cancel</md-text-button>
+                <md-text-button id="assist-compare" data-i18n="assist_compare"></md-text-button>
+                <md-text-button id="assist-allow" data-i18n="assist_allow"></md-text-button>
+            </div>
+        </md-dialog>
+
         <md-dialog id="inspect-confirm" class="input-dialog">
             <div slot="headline" data-i18n="inspect_block_all_title"></div>
             <div slot="content"><div id="inspect-confirm-msg"></div></div>
