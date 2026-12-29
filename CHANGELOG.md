@@ -4,6 +4,8 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 3.6.2 (HostSentinel)
+- inspect apps: "Inspect another app" is available while a capture is running. The capture already records every app, so choosing another one just opens it and shows its domains
 ### 3.6.1 (HostSentinel)
 - updates: one clear message. The hot install now reports whether it applied everything; if so the updater says no reboot is needed (just reopen HostSentinel) and only asks for a reboot when it is really required (operating modes that cannot be hot installed)
 ### 3.6.0 (HostSentinel)

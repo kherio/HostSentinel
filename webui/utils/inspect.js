@@ -214,8 +214,17 @@ function renderPicker() {
         img.className = 'inspect-icon';
         img.src = `ksu://icon/${a.pkg}`;
         img.onerror = () => { img.style.display = 'none'; };
-        list.appendChild(row(a.label, a.pkg, () => start(300, a.uid, a.pkg), null, img));
+        list.appendChild(row(a.label, a.pkg, () => running ? followApp(a) : start(300, a.uid, a.pkg), null, img));
     });
+}
+
+// capture already running: it records every app, so just open the chosen one and show it
+function followApp(a) {
+    picking = false;
+    leftApp = true;
+    current = a.uid;
+    launch(a.uid);
+    render();
 }
 
 function render() {
@@ -224,7 +233,7 @@ function render() {
     list.innerHTML = '';
     $('inspect-back').style.display = current === null ? 'none' : '';
     $('inspect-start').style.display = 'none';
-    $('inspect-new').style.display = current === null && !running && data.length && !picking ? '' : 'none';
+    $('inspect-new').style.display = current === null && data.length && !picking ? '' : 'none';
     $('inspect-search').style.display = data.length && current === null ? '' : 'none';
     $('inspect-last').textContent = current === null && data.length ? when() : '';
     $('inspect-block-all').style.display = 'none';
@@ -286,7 +295,6 @@ function setRunning(on, left = 0) {
     running = on;
     $('inspect-stop').style.display = on ? '' : 'none';
     $('inspect-start').style.display = 'none';
-    $('inspect-new').style.display = 'none';
     $('inspect-status').textContent = on ? getString('inspect_running', left) : '';
 }
 
