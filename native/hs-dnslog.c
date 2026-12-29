@@ -55,6 +55,41 @@ static void dns_query(long uid, const uint8_t *b, size_t n)
     printf("%ld %s %u\n", uid, name, (b[i] << 8) | b[i + 1]);
 }
 
+/* TLS ClientHello (b = start of the TCP payload): print the server name (SNI), which exists whatever
+ * path the DNS took (cache, encrypted DNS, direct IP) */
+static void tls_sni(long uid, const uint8_t *b, size_t n)
+{
+    size_t i = 5 + 4 + 2 + 32;               /* record + handshake headers, version, random */
+    if (n < i + 1 || b[0] != 0x16 || b[1] != 3 || b[5] != 1) return;
+    i += 1 + b[i];                           /* session id */
+    if (i + 2 > n) return;
+    i += 2 + ((b[i] << 8) | b[i + 1]);       /* cipher suites */
+    if (i + 1 > n) return;
+    i += 1 + b[i];                           /* compression */
+    if (i + 2 > n) return;
+    i += 2;                                  /* extensions length */
+    while (i + 4 <= n) {
+        unsigned type = (b[i] << 8) | b[i + 1], len = (b[i + 2] << 8) | b[i + 3];
+        i += 4;
+        if (type == 0) {                     /* server_name */
+            if (i + 5 > n || b[i + 2] != 0) return;
+            unsigned nl = (b[i + 3] << 8) | b[i + 4];
+            if (!nl || nl > 253 || i + 5 + nl > n) return;
+            char name[256];
+            for (unsigned k = 0; k < nl; k++) {
+                uint8_t c = b[i + 5 + k];
+                if (c <= ' ' || c >= 0x7F) return;
+                name[k] = tolower(c);
+            }
+            name[nl] = 0;
+            printf("%ld %s SNI\n", uid, name);
+            return;
+        }
+        if (i + len > n) return;
+        i += len;
+    }
+}
+
 /* raw IPv4 / IPv6 packet carrying UDP or TCP */
 static void ip_packet(long uid, const uint8_t *p, size_t n)
 {
@@ -72,7 +107,9 @@ static void ip_packet(long uid, const uint8_t *p, size_t n)
         off += 8;
     } else if (proto == 6) {
         if (off + 13 > n) return;
-        off += (p[off + 12] >> 4) * 4 + 2;   /* tcp header + 2 byte length prefix */
+        off += (p[off + 12] >> 4) * 4;
+        if (off + 6 < n && p[off] == 0x16 && p[off + 1] == 3) { tls_sni(uid, p + off, n - off); return; }
+        off += 2;                            /* dns over tcp: 2 byte length prefix */
     } else return;
     if (off >= n) return;
     dns_query(uid, p + off, n - off);
