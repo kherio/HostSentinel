@@ -91,7 +91,8 @@ export async function startUpdate() {
     const { code, output } = await runInDialog(getString('update_installing'), ['--update'], { KSU_WEBUI: 'true' });
     const installed = code === 0 && output.includes('update installed');
     if (installed) {
-        showPrompt(getString('update_done_reboot'), true, 10000, getString('global_reboot'), reboot);
+        if (output.includes('no reboot needed')) showPrompt(getString('update_done_hot'), true, 10000);
+        else showPrompt(getString('update_done_reboot'), true, 10000, getString('global_reboot'), reboot);
     }
     return installed;
 }

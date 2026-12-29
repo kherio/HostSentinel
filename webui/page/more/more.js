@@ -167,7 +167,8 @@ async function canaryUpdate() {
     const { code, output } = await runInDialog(getString('update_installing'), ['--install-canary'], { KSU_WEBUI: 'true' });
     isDownloading = false;
     if (code === 0 && output.includes('canary installed')) {
-        showPrompt(getString('more_support_update_success'), true, 8000, getString('global_reboot'), reboot);
+        if (output.includes('no reboot needed')) showPrompt(getString('update_done_hot'), true, 8000);
+        else showPrompt(getString('more_support_update_success'), true, 8000, getString('global_reboot'), reboot);
     } else {
         showPrompt(getString('more_support_update_fail'), false);
     }
