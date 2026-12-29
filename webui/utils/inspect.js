@@ -7,6 +7,7 @@ import { allowDomains } from './allow.js';
 
 const SH = `sh ${moduleDirectory}/HostSentinel.sh`;
 let timer = null;
+let conns = [];      // {uid, secs, proto, port, ip} reached by IP
 let dataOn = [];     // capture with the blocking active (to compare)
 let data = [];       // {uid, count, blocked, name}
 let names = {};      // uid -> label
@@ -36,6 +37,30 @@ function suspects(uid) {
         if (TRACKER.test(e.name)) { score -= 4; why = 'assist_why_track'; }
         return { ...e, score, why };
     }).sort((a, b) => b.score - a.score).slice(0, 6);
+}
+
+// public encrypted-DNS resolvers: an app talking to them skips the hosts file completely
+const DOH = /^(8\.8\.8\.8|8\.8\.4\.4|1\.1\.1\.1|1\.0\.0\.1|9\.9\.9\.\d+|149\.112\.112\.\d+|208\.67\.22[02]\.22[02]|94\.140\.1[45]\.\d+|45\.90\.(28|30)\.\d+|2001:4860:4860|2606:4700:4700)/;
+const isDoh = c => c.port === 853 || (c.port === 443 && DOH.test(c.ip));
+
+function connSection(list) {
+    const mine = conns.filter(c => c.uid === current).slice(0, 25);
+    if (!mine.length) return;
+    const h = document.createElement('div');
+    h.className = 'inspect-conn-title';
+    h.textContent = getString('inspect_conn_title');
+    list.appendChild(h);
+    if (mine.some(isDoh)) {
+        const w = document.createElement('div');
+        w.className = 'inspect-conn-warn';
+        w.textContent = getString('inspect_conn_warn');
+        list.appendChild(w);
+    }
+    mine.forEach(c => {
+        const b = document.createElement('span');
+        if (isDoh(c)) { b.className = 'inspect-badge b'; b.textContent = 'DoH/DoT'; }
+        list.appendChild(row(`${c.ip}:${c.port}`, getString('inspect_conn_sub', c.secs, c.proto + (c.port === 443 && c.proto === 'udp' ? ' (QUIC)' : '')), () => {}, b.textContent ? b : null));
+    });
 }
 
 function compareText(uid) {
@@ -133,6 +158,9 @@ async function loadResult() {
     const t = await exec(`stat -c %Y ${basePath}/inspect_result 2>/dev/null`);
     capturedAt = parseInt(t.stdout.trim()) || 0;
     if (capturedAt < 1e9) capturedAt = 0;
+    const c = await exec(`cat ${basePath}/inspect_result_conn 2>/dev/null; true`);
+    conns = c.stdout.split('\n').map(l => l.trim().split(' ')).filter(a => a.length === 5)
+        .map(([uid, secs, proto, port, ip]) => ({ uid, secs: +secs, proto, port: +port, ip }));
     const o = await exec(`cat ${basePath}/inspect_result_on 2>/dev/null; true`);
     dataOn = o.stdout.split('\n').map(l => l.trim().split(' ')).filter(a => a.length >= 4)
         .map(([uid, count, , ...n]) => ({ uid, count: +count, name: n.join(' ') }));
@@ -220,7 +248,7 @@ function render() {
         return;
     }
     const mine = data.filter(e => e.uid === current);
-    if (!mine.length) { list.textContent = getString('inspect_none_app'); return; }
+    if (!mine.length) { list.textContent = getString('inspect_none_app'); connSection(list); return; }
     const help = document.createElement('div');
     const hb = document.createElement('md-text-button');
     hb.textContent = getString('assist_btn');
@@ -251,6 +279,7 @@ function render() {
         badge.onclick = ev => { ev.stopPropagation(); (e.blocked ? unblock : block)(); };
         list.appendChild(r);
     });
+    connSection(list);
 }
 
 function setRunning(on, left = 0) {

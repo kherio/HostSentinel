@@ -536,6 +536,37 @@ inspect_summary() {
 	rm -f "$rwdir/inspect.pat" "$rwdir/inspect.blocked"
 }
 
+# connections of every app (uid, remote ip and port) read from /proc/net: shows what an app reaches without
+# asking the system resolver (direct IPs, encrypted DNS, QUIC). "<uid> <proto> <ip> <port>" per second
+inspect_conn_poll() {
+	for _f in tcp tcp6 udp udp6; do
+		[ -r "/proc/net/$_f" ] || continue
+		awk -v p="${_f%6}" '
+			function hx(s,  i,v) { v = 0; for (i = 1; i <= length(s); i++) v = v * 16 + index("0123456789ABCDEF", toupper(substr(s, i, 1))) - 1; return v }
+			function ip4(w) { return hx(substr(w, 7, 2)) "." hx(substr(w, 5, 2)) "." hx(substr(w, 3, 2)) "." hx(substr(w, 1, 2)) }
+			function g(w) { return tolower(substr(w, 7, 2) substr(w, 5, 2)) ":" tolower(substr(w, 3, 2) substr(w, 1, 2)) }
+			NR > 1 {
+				split($3, a, ":"); r = a[1]; port = hx(a[2])
+				if (port == 0 || r ~ /^0+$/) next
+				if (p == "tcp" && $4 != "01" && $4 != "02") next
+				if (length(r) == 8) ip = ip4(r)
+				else if (substr(r, 1, 24) == "0000000000000000FFFF0000") ip = ip4(substr(r, 25, 8))
+				else if (r == "00000000000000000000000001000000") next
+				else ip = g(substr(r, 1, 8)) ":" g(substr(r, 9, 8)) ":" g(substr(r, 17, 8)) ":" g(substr(r, 25, 8))
+				if (ip ~ /^127\./) next
+				print $8, p, ip, port
+			}' "/proc/net/$_f" >> "$rwdir/inspect.conn" 2> /dev/null
+	done
+}
+
+# "<uid> <seconds seen> <proto> <port> <ip>"
+inspect_conn_sum() {
+	[ -s "$rwdir/inspect.conn" ] || return 0
+	_o="${INSPECT_OUT:-$PERSISTENT_DIR/inspect_result}_conn"
+	awk '{ c[$1 " " $2 " " $4 " " $3]++ } END { for (k in c) { split(k, a, " "); print a[1], c[k], a[2], a[3], a[4] } }' "$rwdir/inspect.conn" \
+		| sort -k1,1n -k2,2nr > "$_o.tmp" && mv -f "$_o.tmp" "$_o"
+}
+
 inspect_dns_restore() {
 	[ -f "$PERSISTENT_DIR/inspect_dns" ] || return 0
 	_cur=$(cat "$PERSISTENT_DIR/inspect_dns")
@@ -552,6 +583,10 @@ inspect_finish() {
 	[ -n "$_live" ] && kill $_live 2> /dev/null
 	inspect_rules -D
 	for _i in $(busybox pidof hs-dnslog 2> /dev/null); do kill "$_i" 2> /dev/null; done
+	[ -n "$_connp" ] && kill $_connp 2> /dev/null
+	inspect_conn_poll
+	inspect_conn_sum
+	rm -f "$rwdir/inspect.conn"
 	inspect_summary
 	cp "$rwdir/inspect.raw" "$PERSISTENT_DIR/inspect_raw${_keep:+_on}" 2> /dev/null
 	rm -f "$rwdir/inspect.raw"
@@ -606,13 +641,18 @@ inspect_worker() {
 	fi
 	# pause blocking so the blocked names go out on the network too
 	if [ -z "$_keep" ]; then [ ! -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore || reset; fi
+	# answers cached by the system would hide the queries: empty the resolver cache first
+	{ ndc resolver flushdefaultif; ndc resolver flushnet 100; } > "$PERSISTENT_DIR/inspect_flush" 2>&1
 	inspect_rules -I
 	trap inspect_finish INT TERM
 	# the list is refreshed while the capture runs, the webui shows it live
-	( while sleep 2; do inspect_summary; done ) &
+	( while sleep 2; do inspect_summary; inspect_conn_sum; done ) &
 	_live=$!
+	: > "$rwdir/inspect.conn"
+	( while sleep 1; do inspect_conn_poll; done ) &
+	_connp=$!
 	"$MODDIR/bin/hs-dnslog" $INSPECT_GROUP "$_secs" > "$rwdir/inspect.raw" 2> /dev/null
-	kill $_live 2> /dev/null
+	kill $_live $_connp 2> /dev/null
 	inspect_finish
 }
 
@@ -646,6 +686,8 @@ diagnose() {
 	[ -s "$PERSISTENT_DIR/last_guard" ] && echo "guard: $(cat "$PERSISTENT_DIR/last_guard")"
 	[ -n "$(other_hosts_modules)" ] && echo "other modules with a hosts file: $(other_hosts_modules | tr '\n' ' ')"
 	[ -f "$PERSISTENT_DIR/pause_until" ] && echo "paused until: $(cat "$PERSISTENT_DIR/pause_until")"
+	echo "inspect flush: $(tr '\n' ' ' < "$PERSISTENT_DIR/inspect_flush" 2> /dev/null)"
+	echo "inspect conn: $(wc -l < "$PERSISTENT_DIR/inspect_result_conn" 2> /dev/null) lines"
 	echo "inspect: state=$(cat "$PERSISTENT_DIR/inspect_state" 2> /dev/null) raw=$(wc -l < "$PERSISTENT_DIR/inspect_raw" 2> /dev/null) result=$(wc -l < "$PERSISTENT_DIR/inspect_result" 2> /dev/null) nflog_rules=$(iptables -S OUTPUT 2> /dev/null | grep -c NFLOG)"
 	else
 		echo "hosts: target file missing"

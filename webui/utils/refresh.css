@@ -88,3 +88,6 @@ md-filled-button, md-text-button { --md-filled-button-container-height: 44px; }
 /* Inspect apps: use almost the whole screen */
 #inspect-dialog { --md-dialog-container-max-width: 100vw; width: calc(100vw - 16px); max-width: 640px; height: calc(100vh - 32px); max-height: calc(100vh - 32px); margin-top: 0; }
 #inspect-dialog [slot="content"] { min-height: 0; max-height: none; }
+
+.inspect-conn-title { margin-top: 16px; font-weight: 600; }
+.inspect-conn-warn { margin: 6px 0; font-size: 0.85em; opacity: .85; }

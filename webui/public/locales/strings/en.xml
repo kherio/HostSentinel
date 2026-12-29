@@ -266,4 +266,7 @@
     <string name="assist_cmp">Without blocking: %1$s domains, %2$s queries. With blocking: %3$s domains, %4$s queries. %5$s domains appear only with blocking.</string>
     <string name="assist_cmp_low">Much less activity with blocking: the app may be failing.</string>
     <string name="assist_cmp_ok">Similar activity: blocking probably does not break it.</string>
+    <string name="inspect_conn_title">Direct connections (IPs)</string>
+    <string name="inspect_conn_warn">This app talks to an encrypted DNS server (DoH/DoT): the hosts file cannot filter what it asks there. Turning off its DNS-over-HTTPS or using AdReaper is the way.</string>
+    <string name="inspect_conn_sub">%1$s s · %2$s</string>
 </resources>
