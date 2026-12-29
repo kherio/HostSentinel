@@ -4,6 +4,8 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 3.6.0 (HostSentinel)
+- inspect apps: the capture also reads the server name (SNI) of every https connection, so an app shows up with the domains it contacts even when its DNS queries are not visible (system cache, encrypted DNS, another process). Uses the first packets of each connection (iptables connbytes, u32 as a fallback); `--diagnose` reports which one worked. `hs-dnslog` prints `<uid> <name> SNI`
 ### 3.5.0 (HostSentinel)
 - inspect apps: the system DNS cache is emptied when a capture starts (cached answers never reach the network, so their queries were missing)
 - inspect apps: new "Direct connections (IPs)" list per app, read from /proc/net: shows what an app reaches without asking the resolver and warns when it uses encrypted DNS (DoH/DoT), which a hosts file cannot filter. `--diagnose` reports the cache flush

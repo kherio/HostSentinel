@@ -516,6 +516,19 @@ inspect_rules() {
 		command -v $_t > /dev/null 2>&1 || continue
 		$_t "$1" OUTPUT -p udp --dport 53 $INSPECT_OWNER -j NFLOG --nflog-group $INSPECT_GROUP 2> /dev/null
 		$_t "$1" OUTPUT -p tcp --dport 53 $INSPECT_OWNER -j NFLOG --nflog-group $INSPECT_GROUP 2> /dev/null
+		# TLS server names: the first packets of every https connection, whatever way the DNS took
+		if [ "$1" = "-I" ]; then
+			if $_t -I OUTPUT -p tcp --dport 443 -m connbytes --connbytes 1:10 --connbytes-mode packets --connbytes-dir original -j NFLOG --nflog-group $INSPECT_GROUP 2> /dev/null; then
+				echo "$_t connbytes" >> "$rwdir/inspect.sni"
+			elif [ "$_t" = "iptables" ] && $_t -I OUTPUT -p tcp --dport 443 -m u32 --u32 "0>>22&0x3C@12>>26&0x3C@0>>16=0x1603" -j NFLOG --nflog-group $INSPECT_GROUP 2> /dev/null; then
+				echo "$_t u32" >> "$rwdir/inspect.sni"
+			else
+				echo "$_t none" >> "$rwdir/inspect.sni"
+			fi
+		else
+			$_t -D OUTPUT -p tcp --dport 443 -m connbytes --connbytes 1:10 --connbytes-mode packets --connbytes-dir original -j NFLOG --nflog-group $INSPECT_GROUP 2> /dev/null
+			$_t -D OUTPUT -p tcp --dport 443 -m u32 --u32 "0>>22&0x3C@12>>26&0x3C@0>>16=0x1603" -j NFLOG --nflog-group $INSPECT_GROUP 2> /dev/null
+		fi
 	done
 }
 
@@ -643,7 +656,9 @@ inspect_worker() {
 	if [ -z "$_keep" ]; then [ ! -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore || reset; fi
 	# answers cached by the system would hide the queries: empty the resolver cache first
 	{ ndc resolver flushdefaultif; ndc resolver flushnet 100; } > "$PERSISTENT_DIR/inspect_flush" 2>&1
+	: > "$rwdir/inspect.sni"
 	inspect_rules -I
+	cp "$rwdir/inspect.sni" "$PERSISTENT_DIR/inspect_sni" 2> /dev/null
 	trap inspect_finish INT TERM
 	# the list is refreshed while the capture runs, the webui shows it live
 	( while sleep 2; do inspect_summary; inspect_conn_sum; done ) &
@@ -687,6 +702,7 @@ diagnose() {
 	[ -n "$(other_hosts_modules)" ] && echo "other modules with a hosts file: $(other_hosts_modules | tr '\n' ' ')"
 	[ -f "$PERSISTENT_DIR/pause_until" ] && echo "paused until: $(cat "$PERSISTENT_DIR/pause_until")"
 	echo "inspect flush: $(tr '\n' ' ' < "$PERSISTENT_DIR/inspect_flush" 2> /dev/null)"
+	echo "inspect sni rules: $(tr '\n' ',' < "$PERSISTENT_DIR/inspect_sni" 2> /dev/null)"
 	echo "inspect conn: $(wc -l < "$PERSISTENT_DIR/inspect_result_conn" 2> /dev/null) lines"
 	echo "inspect: state=$(cat "$PERSISTENT_DIR/inspect_state" 2> /dev/null) raw=$(wc -l < "$PERSISTENT_DIR/inspect_raw" 2> /dev/null) result=$(wc -l < "$PERSISTENT_DIR/inspect_result" 2> /dev/null) nflog_rules=$(iptables -S OUTPUT 2> /dev/null | grep -c NFLOG)"
 	else
