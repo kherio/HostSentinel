@@ -269,4 +269,5 @@
     <string name="inspect_conn_title">Conexiones directas (IPs)</string>
     <string name="inspect_conn_warn">Esta app habla con un servidor DNS cifrado (DoH/DoT): el archivo hosts no puede filtrar lo que pregunta ahí. La solución es AdReaper.</string>
     <string name="inspect_conn_sub">%1$s s · %2$s</string>
+    <string name="update_done_hot">Actualización instalada, no hace falta reiniciar. Cierra y abre HostSentinel para usarla.</string>
 </resources>

@@ -1510,16 +1510,27 @@ update_module() {
 		return 0
 	fi
 	echo "[+] updating to $update_latest_version"
+	rm -f "$PERSISTENT_DIR/hot_install"
 	fetch_and_install_zip "$update_url" || return 1
 	rm -f "$UPDATE_STATUS"
-	echo "[+] update installed, reboot to apply"
+	report_install update
+}
+
+# the hot install says if it applied everything; without its word a reboot is the safe answer
+report_install() {
+	if [ "$(cat "$PERSISTENT_DIR/hot_install" 2> /dev/null)" = "ok" ]; then
+		echo "[+] $1 installed, no reboot needed"
+	else
+		echo "[+] $1 installed, reboot to apply"
+	fi
 }
 
 # --install-canary
 install_latest_artifact() {
 	echo "[!] canary builds are untested pre-releases"
+	rm -f "$PERSISTENT_DIR/hot_install"
 	fetch_and_install_zip "$CANARY_ZIP_URL" || return 1
-	echo "[+] canary installed, reboot to apply"
+	report_install canary
 }
 
 show_help () {

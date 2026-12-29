@@ -4,6 +4,8 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 3.6.1 (HostSentinel)
+- updates: one clear message. The hot install now reports whether it applied everything; if so the updater says no reboot is needed (just reopen HostSentinel) and only asks for a reboot when it is really required (operating modes that cannot be hot installed)
 ### 3.6.0 (HostSentinel)
 - inspect apps: the capture also reads the server name (SNI) of every https connection, so an app shows up with the domains it contacts even when its DNS queries are not visible (system cache, encrypted DNS, another process). Uses the first packets of each connection (iptables connbytes, u32 as a fallback); `--diagnose` reports which one worked. `hs-dnslog` prints `<uid> <name> SNI`
 ### 3.5.0 (HostSentinel)
