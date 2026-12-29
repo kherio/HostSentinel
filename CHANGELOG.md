@@ -4,6 +4,9 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 3.5.0 (HostSentinel)
+- inspect apps: the system DNS cache is emptied when a capture starts (cached answers never reach the network, so their queries were missing)
+- inspect apps: new "Direct connections (IPs)" list per app, read from /proc/net: shows what an app reaches without asking the resolver and warns when it uses encrypted DNS (DoH/DoT), which a hosts file cannot filter. `--diagnose` reports the cache flush
 ### 3.4.1 (HostSentinel)
 - webui: the Inspect apps window is taller and wider, so the app list shows many more rows
 ### 3.4.0 (HostSentinel)

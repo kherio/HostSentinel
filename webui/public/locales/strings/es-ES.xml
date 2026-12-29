@@ -266,4 +266,7 @@
     <string name="assist_cmp">Sin bloqueo: %1$s dominios, %2$s consultas. Con bloqueo: %3$s dominios, %4$s consultas. %5$s dominios aparecen solo con bloqueo.</string>
     <string name="assist_cmp_low">Mucha menos actividad con bloqueo: la app puede estar fallando.</string>
     <string name="assist_cmp_ok">Actividad parecida: el bloqueo probablemente no la rompe.</string>
+    <string name="inspect_conn_title">Conexiones directas (IPs)</string>
+    <string name="inspect_conn_warn">Esta app habla con un servidor DNS cifrado (DoH/DoT): el archivo hosts no puede filtrar lo que pregunta ahí. La solución es AdReaper.</string>
+    <string name="inspect_conn_sub">%1$s s · %2$s</string>
 </resources>
