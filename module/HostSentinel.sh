@@ -833,7 +833,7 @@ check_sources() {
 	if [ -s "$out" ] && [ "$(grep -vc '^000 ' "$out")" = 0 ]; then
 		echo offline
 	else
-		echo done
+		echo "done"
 	fi
 }
 
@@ -1012,6 +1012,7 @@ adblock() {
 	tr 'A-Z' 'a-z' < "$rwdir/tempwhitelist" > "$rwdir/tempwhitelist.lc" && mv -f "$rwdir/tempwhitelist.lc" "$rwdir/tempwhitelist"
 	# sources are sorted already, only the small leftovers (blacklist, old hosts fallback) need a real sort
 	LC_ALL=C sort -u "$rwdir/temphosts" > "$rwdir/temp.sorted"
+	# shellcheck disable=SC2046 # the list is split on purpose
 	LC_ALL=C sort $SORT_MERGE -u $(cat "$rwdir/merge_list") "$rwdir/temp.sorted" | grep -Fvf "$rwdir/tempwhitelist" >> "$rwdir/newhosts"
 	rm -f "$rwdir/temp.sorted" "$rwdir/merge_list"
 	# sanity check before touching the live hosts file: with the same sources, a result that lost more
