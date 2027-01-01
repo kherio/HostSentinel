@@ -619,6 +619,8 @@ inspect_app() {
 	_uid="$2"; _dns="$3"; _keep="$4"
 	[ "$_uid" = "-" ] && _uid=""
 	case "$_uid" in *[!0-9]*) echo "invalid"; return 1 ;; esac
+	# an automatic pause ends here, the capture pauses blocking by itself
+	[ -f "$PERSISTENT_DIR/autopause_active" ] && sh "$MODDIR/HostSentinel.sh" --autopause-off > /dev/null 2>&1
 	# the protection is paused by the user: a capture would resume it when it ends
 	if [ -f "$PERSISTENT_DIR/HostSentinel_backup" ] && [ "$(cut -d' ' -f1 "$PERSISTENT_DIR/inspect_state" 2> /dev/null)" != "running" ]; then echo "paused"; return 1; fi
 	_bin="$MODDIR/bin/hs-dnslog"
@@ -684,6 +686,87 @@ inspect_recover() {
 	[ -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore
 }
 
+# --- auto pause: blocking is off while one of the chosen apps is on screen ---
+# a hosts file is global, so there is no real per app whitelist: this pauses it for the whole system
+AUTOPAUSE_EVERY=2
+AUTOPAUSE_GRACE=8
+
+foreground_pkg() {
+	dumpsys activity activities 2> /dev/null | grep -m 1 -E 'topResumedActivity|mResumedActivity' \
+		| sed -n 's/.* u[0-9]* \([A-Za-z0-9._]*\)\/.*/\1/p'
+}
+
+screen_on() { dumpsys power 2> /dev/null | grep -q 'mWakefulness=Awake'; }
+
+# one check. _away counts the seconds since the chosen app left the screen, the grace time keeps
+# permission or location dialogs from switching blocking back on in the middle of an action
+autopause_tick() {
+	# a capture or the network monitor drive the hosts file themselves
+	[ "$(cut -d' ' -f1 "$PERSISTENT_DIR/inspect_state" 2> /dev/null)" = "running" ] && return 0
+	busybox pidof tcpdump > /dev/null 2>&1 && return 0
+	_fg=""
+	screen_on && _fg=$(foreground_pkg)
+	if [ -n "$_fg" ] && grep -qxF -e "$_fg" "$PERSISTENT_DIR/autopause_apps"; then
+		_away=0
+		[ -f "$PERSISTENT_DIR/HostSentinel_backup" ] || sh "$MODDIR/HostSentinel.sh" --autopause-on > /dev/null 2>&1
+	elif [ -f "$PERSISTENT_DIR/autopause_active" ]; then
+		_away=$(( _away + AUTOPAUSE_EVERY ))
+		[ "$_away" -ge "$AUTOPAUSE_GRACE" ] && sh "$MODDIR/HostSentinel.sh" --autopause-off > /dev/null 2>&1
+	fi
+	return 0
+}
+
+autopause_on() {
+	# already paused: by the user, leave it alone
+	[ -f "$PERSISTENT_DIR/HostSentinel_backup" ] && return 0
+	: > "$PERSISTENT_DIR/autopause_active"
+	quick_reset_restore
+	{ ndc resolver flushdefaultif; ndc resolver flushnet 100; } > /dev/null 2>&1
+}
+
+autopause_off() {
+	[ -f "$PERSISTENT_DIR/autopause_active" ] || return 0
+	rm -f "$PERSISTENT_DIR/autopause_active"
+	# a timed pause asked by the user meanwhile ends by itself
+	[ -f "$PERSISTENT_DIR/pause_until" ] && return 0
+	[ -f "$PERSISTENT_DIR/HostSentinel_backup" ] && quick_reset_restore
+	return 0
+}
+
+autopause_worker() {
+	echo $$ > "$PERSISTENT_DIR/autopause.pid"
+	_away=0
+	while [ -s "$PERSISTENT_DIR/autopause_apps" ] && [ ! -f "$MODDIR/disable" ] && [ ! -f "$MODDIR/remove" ]; do
+		autopause_tick
+		sleep $AUTOPAUSE_EVERY
+	done
+	sh "$MODDIR/HostSentinel.sh" --autopause-off > /dev/null 2>&1
+}
+
+# (re)start the watcher, only when some app is chosen
+autopause_start() {
+	_pid=$(cat "$PERSISTENT_DIR/autopause.pid" 2> /dev/null)
+	[ -n "$_pid" ] && grep -q "autopause-worker" "/proc/$_pid/cmdline" 2> /dev/null && kill "$_pid" 2> /dev/null
+	rm -f "$PERSISTENT_DIR/autopause.pid"
+	sh "$MODDIR/HostSentinel.sh" --autopause-off > /dev/null 2>&1
+	[ -s "$PERSISTENT_DIR/autopause_apps" ] || return 0
+	if command -v setsid > /dev/null 2>&1; then
+		setsid sh "$MODDIR/HostSentinel.sh" --autopause-worker > /dev/null 2>&1 &
+	else
+		nohup sh "$MODDIR/HostSentinel.sh" --autopause-worker > /dev/null 2>&1 &
+	fi
+}
+
+# --autopause-apps [package...]: replace the list, no packages switches the feature off
+autopause_apps() {
+	for _p in "$@"; do
+		case "$_p" in ''|*[!A-Za-z0-9._]*) echo "[x] invalid package: $_p"; return 1 ;; esac
+	done
+	: > "$PERSISTENT_DIR/autopause_apps"
+	for _p in "$@"; do echo "$_p" >> "$PERSISTENT_DIR/autopause_apps"; done
+	autopause_start
+}
+
 # --diagnose: everything useful to report a problem, as plain text
 diagnose() {
 	_mod=$(grep '^version=' "$MODDIR/module.prop" | cut -d= -f2)
@@ -701,6 +784,7 @@ diagnose() {
 	[ -s "$PERSISTENT_DIR/last_guard" ] && echo "guard: $(cat "$PERSISTENT_DIR/last_guard")"
 	[ -n "$(other_hosts_modules)" ] && echo "other modules with a hosts file: $(other_hosts_modules | tr '\n' ' ')"
 	[ -f "$PERSISTENT_DIR/pause_until" ] && echo "paused until: $(cat "$PERSISTENT_DIR/pause_until")"
+	echo "auto pause: $(tr '\n' ' ' 2> /dev/null < "$PERSISTENT_DIR/autopause_apps")| active: $([ -f "$PERSISTENT_DIR/autopause_active" ] && echo yes || echo no)"
 	echo "inspect flush: $(tr '\n' ' ' < "$PERSISTENT_DIR/inspect_flush" 2> /dev/null)"
 	echo "inspect sni rules: $(tr '\n' ',' < "$PERSISTENT_DIR/inspect_sni" 2> /dev/null)"
 	echo "inspect conn: $(wc -l < "$PERSISTENT_DIR/inspect_result_conn" 2> /dev/null) lines"
@@ -1057,6 +1141,7 @@ locked_exec() {
 # --pause: reset hosts but keep a backup, --resume puts it back
 # --pause [minutes]: with minutes, the protection comes back by itself
 pause_protection() {
+	rm -f "$PERSISTENT_DIR/autopause_active"
 	if [ -f "$PERSISTENT_DIR/HostSentinel_backup" ]; then
 		echo "[*] already paused"
 		return 0
@@ -1103,6 +1188,7 @@ pause_recover() {
 }
 
 resume_protection() {
+	rm -f "$PERSISTENT_DIR/autopause_active"
 	rm -f "$PERSISTENT_DIR/pause_until"
 	if [ -f "$PERSISTENT_DIR/HostSentinel_backup" ]; then
 		# restores the backup (or updates if the backup is blank)
@@ -1133,6 +1219,7 @@ action () {
 	# now make sure its not there and write our own pid to it
 	rm "$rwdir/HostSentinel_lockfile" >/dev/null 2>&1 ; echo $$ > "$rwdir/HostSentinel_lockfile"
 
+	rm -f "$PERSISTENT_DIR/autopause_active"
 	# toggle start!
 	if [ -f $PERSISTENT_DIR/HostSentinel_state ]; then
 		# handle rule changes, add date change detect, I guess a change of 1 day to update is sane.
@@ -1568,6 +1655,11 @@ case "$1" in
 	--pause-worker) pause_worker "$2"; exit ;;
 	--pause-recover) pause_recover; exit ;;
 	--check-conflicts) check_conflicts; exit ;;
+	--autopause-apps) shift; autopause_apps "$@"; exit $? ;;
+	--autopause-start) autopause_start; exit ;;
+	--autopause-worker) autopause_worker; exit ;;
+	--autopause-on) locked_exec autopause_on; exit $? ;;
+	--autopause-off) locked_exec autopause_off; exit $? ;;
 	--resume) locked_exec resume_protection; exit $? ;;
 	--force-reset) reset; exit ;;
 	--custom-cron) custom_cron "$@"; exit ;;

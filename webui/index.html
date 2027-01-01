@@ -284,6 +284,20 @@
             </div>
         </md-dialog>
 
+        <!-- Pause while an app is on screen -->
+        <md-dialog id="autopause-dialog" class="input-dialog">
+            <div slot="headline" data-i18n="autopause_item"></div>
+            <div slot="content">
+                <div data-i18n="autopause_desc"></div>
+                <input id="autopause-search" type="search" data-i18n="inspect_search" placeholder=" ">
+                <div id="autopause-list"></div>
+            </div>
+            <div slot="actions">
+                <md-text-button class="close-btn" data-i18n="global_cancel">Cancel</md-text-button>
+                <md-text-button id="autopause-save" data-i18n="autopause_save"></md-text-button>
+            </div>
+        </md-dialog>
+
         <!-- Private DNS during a capture -->
         <md-dialog id="inspect-dns-dialog" class="input-dialog">
             <div slot="headline" data-i18n="inspect_dns_title"></div>

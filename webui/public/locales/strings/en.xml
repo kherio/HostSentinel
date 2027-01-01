@@ -270,4 +270,10 @@
     <string name="inspect_conn_warn">This app talks to an encrypted DNS server (DoH/DoT): the hosts file cannot filter what it asks there. Turning off its DNS-over-HTTPS or using AdReaper is the way.</string>
     <string name="inspect_conn_sub">%1$s s · %2$s</string>
     <string name="update_done_hot">Update installed, no reboot needed. Close and reopen HostSentinel to use it.</string>
+    <string name="autopause_item">Pause by app</string>
+    <string name="autopause_desc">Blocking is switched off while one of these apps is on screen and comes back a few seconds after you leave it. While paused it is off for the whole phone.</string>
+    <string name="autopause_save">Save</string>
+    <string name="autopause_saved">Saved</string>
+    <string name="autopause_error">Could not save</string>
+    <string name="inspect_gms">Google Play services</string>
 </resources>
