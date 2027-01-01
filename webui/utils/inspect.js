@@ -133,6 +133,8 @@ function icon(uid) {
 }
 
 function label(uid) {
+    // shared uid with a cryptic list of packages, and the app most lookups go through
+    if ((names[uid] || '').split(', ').includes('com.google.android.gms')) return getString('inspect_gms');
     return labels[uid] || names[uid] || (uid === '0' ? 'root' : uid === '1000' ? 'system' : `uid ${uid}`);
 }
 

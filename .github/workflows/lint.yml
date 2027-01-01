@@ -24,6 +24,8 @@ jobs:
           $(ls module/*.sh | grep -v customize.sh)
     - name: Hosts sanitizer test
       run: sh tests/clean_hosts.sh
+    - name: Auto pause test
+      run: sh tests/autopause.sh
 
   webui:
     runs-on: ubuntu-latest

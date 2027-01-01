@@ -211,3 +211,5 @@ fi
 # a timed pause survives a reboot; warn about other modules that also replace the hosts file
 ( sleep 25; sh $MODDIR/HostSentinel.sh --pause-recover ) &
 ( sleep 90; sh $MODDIR/HostSentinel.sh --check-conflicts ) &
+# pause blocking while a chosen app is on screen
+( sleep 35; sh $MODDIR/HostSentinel.sh --autopause-start ) &

@@ -270,4 +270,10 @@
     <string name="inspect_conn_warn">Esta app habla con un servidor DNS cifrado (DoH/DoT): el archivo hosts no puede filtrar lo que pregunta ahí. La solución es AdReaper.</string>
     <string name="inspect_conn_sub">%1$s s · %2$s</string>
     <string name="update_done_hot">Actualización instalada, no hace falta reiniciar. Cierra y abre HostSentinel para usarla.</string>
+    <string name="autopause_item">Pausa automática por app</string>
+    <string name="autopause_desc">El bloqueo se desactiva mientras una de estas apps está en pantalla y vuelve unos segundos después de salir. Durante la pausa queda desactivado para todo el móvil.</string>
+    <string name="autopause_save">Guardar</string>
+    <string name="autopause_saved">Guardado</string>
+    <string name="autopause_error">No se ha podido guardar</string>
+    <string name="inspect_gms">Servicios de Google Play</string>
 </resources>

@@ -7,6 +7,7 @@ import { addCopyToClipboardListeners, setupDocsMenu } from '../../utils/docs.js'
 import { formatCapturedLogs, capturedLogs } from '../../utils/log_catcher.js';
 import { openAllowMenu } from '../../utils/allow.js';
 import { openInspect } from '../../utils/inspect.js';
+import { openAutopause } from '../../utils/autopause.js';
 
 let isDownloading = false;
 
@@ -592,7 +593,8 @@ function controlPanelEventlistener(event) {
         "restore": restoreConfig,
         "view-webui-log": openLogViewer,
         "diagnose": openDiagnostics,
-        "inspect-apps": openInspect
+        "inspect-apps": openInspect,
+        "autopause": openAutopause
     };
 
     Object.entries(controlPanel).forEach(([element, functionName]) => {

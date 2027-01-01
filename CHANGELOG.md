@@ -4,6 +4,9 @@ Systemless hosts for APatch, KernelSU and Magisk
 ---
 
 # Changelog
+### 3.7.0 (HostSentinel)
+- new "Pause by app" (More): blocking is off while one of the chosen apps is on screen and comes back a few seconds after leaving it (screen off included). The pause applies to the whole phone, as a hosts file cannot filter per app
+- inspect apps: Google Play services is shown by name instead of its package list
 ### 3.6.2 (HostSentinel)
 - inspect apps: "Inspect another app" is available while a capture is running. The capture already records every app, so choosing another one just opens it and shows its domains
 ### 3.6.1 (HostSentinel)
